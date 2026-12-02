@@ -222,7 +222,7 @@ export function crearCasa(scene) {
     const l = objetos.lampara; l.on = on;
     l.luz.intensity = on ? 2.2 : 0; l.shade.material.emissiveIntensity = on ? 0.9 : 0;
   }
-  function nevera(abrir) { objetos.nevera.objetivo = abrir ? 1 : 0; }
+  function abrirNevera(abrir) { objetos.nevera.objetivo = abrir ? 1 : 0; }
 
   // zonas libres para pasear (sin muebles)
   function puntoLibre() {
@@ -232,7 +232,7 @@ export function crearCasa(scene) {
     }
     return new THREE.Vector3(0, 0, 0.5);
   }
-  return { casa, objetos, update, tele, lamparaOn, nevera, puntoLibre };
+  return { casa, objetos, update, tele, lamparaOn, nevera: abrirNevera, puntoLibre };
 }
 
 // ---------- objetos que puede llevar en la mano ----------
