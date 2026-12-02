@@ -1,6 +1,6 @@
 // Da una vuelta completa
 export default {
-  id: 'girar', e: '🌀', label: 'Girar', dur: 2.2, cat: 'Baile',
+  id: 'girar', e: '🌀', label: 'Girar', dur: 2.2, cat: 'Baile', standing: true,
   fn(t, k, A) {
     const { arm, leg, rot, morph, seg, root } = A;
     const L = 'L', R = 'R';

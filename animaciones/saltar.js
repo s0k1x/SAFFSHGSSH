@@ -1,6 +1,6 @@
 // Salta
 export default {
-  id: 'saltar', e: '🦘', label: 'Saltar', dur: 1.7, cat: 'Movimiento',
+  id: 'saltar', e: '🦘', label: 'Saltar', dur: 1.7, cat: 'Movimiento', standing: true,
   fn(t, k, A) {
     const { arm, leg, rot, morph, seg, root } = A;
     const L = 'L', R = 'R';

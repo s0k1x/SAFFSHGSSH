@@ -688,6 +688,7 @@ let autoMode = true, nextAuto = 4, lastAuto = '';
 function play(name) {
   const a = ACTIONS[name];
   if (!a) return;
+  if (a.standing && poseSt.cur) setPose(null);   // saltar, bailar… de pie
   const ex = playing.find(p => p.name === name);
   if (ex) { ex.t = Math.min(ex.t, 0.35); return; }
   for (const p of playing) p.t = Math.max(p.t, ACTIONS[p.name].dur - 0.45);

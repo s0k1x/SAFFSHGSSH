@@ -1,6 +1,6 @@
 // Baile con caderas y brazos
 export default {
-  id: 'bailar', e: '💃', label: 'Bailar', dur: 6.0, cat: 'Baile',
+  id: 'bailar', e: '💃', label: 'Bailar', dur: 6.0, cat: 'Baile', standing: true,
   fn(t, k, A) {
     const { arm, fingers, leg, rot, morph } = A;
     const L = 'L', R = 'R';
