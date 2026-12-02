@@ -382,6 +382,7 @@
   </section>
   <section id="tAjustes" class="tabBody" hidden>
     <button id="btnEditar" class="wide">Editar personaje</button>
+    <label><span>Modelo 3D</span><select id="selModelo"><option>Buscando…</option></select></label>
     <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
     <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
     <label>Cadera <input id="sHip" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
@@ -687,7 +688,66 @@ draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
 loader.setDRACOLoader(draco);
 const GLB_SIZE = 8043420;
 
-loader.load('./model.glb', (gltf) => {
+/* ==================== DETECCIÓN DE ARCHIVOS DEL REPOSITORIO ==================== */
+// Busca los archivos con la API de GitHub y, si el servidor local muestra listados
+// de carpetas, también en /animaciones (para archivos aún sin subir).
+const REPO_GH = { owner: 's0k1x', repo: 'SAFFSHGSSH', rama: 'main' };
+const MODELO_DEF = 'model.glb';
+const EXT_MODELO = /\.(glb|gltf|vrm)$/i;
+const rutaURL = p => './' + p.split('/').map(encodeURIComponent).join('/');
+let MODELO_URL = MODELO_DEF;
+try { MODELO_URL = localStorage.getItem('modeloElegido') || MODELO_DEF; } catch {}
+
+async function rutasGitHub() {
+  const clave = 'repoArbol:' + REPO_GH.owner + '/' + REPO_GH.repo;
+  try { const c = JSON.parse(sessionStorage.getItem(clave)); if (c && Date.now() - c.t < 5 * 60e3) return c.rutas; } catch {}
+  const r = await fetch(`https://api.github.com/repos/${REPO_GH.owner}/${REPO_GH.repo}/git/trees/${REPO_GH.rama}?recursive=1`);
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  const rutas = (await r.json()).tree.filter(t => t.type === 'blob').map(t => t.path);
+  try { sessionStorage.setItem(clave, JSON.stringify({ t: Date.now(), rutas })); } catch {}
+  return rutas;
+}
+async function rutasListado(dir, prof = 0) {
+  const base = new URL('./', location.href);
+  const url = new URL(dir, base);
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) return [];
+  const txt = await r.text();
+  if (!/directory listing|index of/i.test(txt)) return [];
+  const out = [];
+  for (const a of new DOMParser().parseFromString(txt, 'text/html').querySelectorAll('a[href]')) {
+    const u = new URL(a.getAttribute('href'), url);
+    if (u.origin !== base.origin || !u.pathname.startsWith(url.pathname) || u.pathname === url.pathname) continue;
+    const rel = decodeURIComponent(u.pathname.slice(base.pathname.length));
+    if (rel.endsWith('/')) { if (prof < 3) out.push(...await rutasListado(rel, prof + 1)); }
+    else out.push(rel);
+  }
+  return out;
+}
+function listarRepo() {
+  return listarRepo.p ||= (async () => {
+    const todas = new Set();
+    try { (await rutasGitHub()).forEach(p => todas.add(p)); } catch (e) { console.warn('No se pudo listar el repositorio en GitHub:', e); }
+    try { (await rutasListado('animaciones/')).forEach(p => todas.add(p)); } catch {}
+    return [...todas];
+  })();
+}
+
+async function llenarMenuModelos() {
+  const sel = $('selModelo');
+  const rutas = (await listarRepo()).filter(p => EXT_MODELO.test(p) && !/^animaciones\//i.test(p));
+  const lista = [...new Set([MODELO_DEF, MODELO_URL, ...rutas])];
+  sel.innerHTML = '';
+  for (const p of lista) sel.add(new Option(p, p));
+  sel.value = MODELO_URL;
+}
+$('selModelo').onchange = e => {
+  try { localStorage.setItem('modeloElegido', e.target.value); } catch {}
+  location.reload();
+};
+llenarMenuModelos();
+
+loader.load(rutaURL(MODELO_URL), (gltf) => {
   model = gltf.scene;
 
   // El spec glTF dice que el transform del nodo de una malla con skin se ignora,
@@ -752,7 +812,13 @@ loader.load('./model.glb', (gltf) => {
   $('loadPct').textContent = pct + '%';
 }, (err) => {
   console.error(err);
-  $('loadPct').textContent = 'Error al cargar el modelo. Recarga la página.';
+  if (MODELO_URL !== MODELO_DEF) {
+    $('loadPct').textContent = `Error al cargar «${MODELO_URL}». Toca aquí para volver al modelo original.`;
+    $('loadPct').style.cursor = 'pointer';
+    $('loadPct').onclick = () => { try { localStorage.removeItem('modeloElegido'); } catch {} location.reload(); };
+  } else {
+    $('loadPct').textContent = 'Error al cargar el modelo. Recarga la página.';
+  }
 });
 
 /* ==================== UI BÁSICA ==================== */
@@ -1780,12 +1846,13 @@ function manoLayer(dt, time) {
 }
 
 /* ==================== MENÚ DE ANIMACIONES ==================== */
+const LISTA_ANIM = [...ANIMACIONES], LISTA_CATS = [...CATEGORIAS];
 function buildMenu() {
   const box = $('actions');
   box.innerHTML = '';
   const q = normalizarBusqueda($('animSearch').value);
-  for (const cat of CATEGORIAS) {
-    const items = ANIMACIONES.filter(a => a.cat === cat && (!q || normalizarBusqueda(a.label + ' ' + a.id).includes(q)));
+  for (const cat of LISTA_CATS) {
+    const items = LISTA_ANIM.filter(a => a.cat === cat && (!q || normalizarBusqueda(a.label + ' ' + a.id).includes(q)));
     if (cat === 'Poses' && (!q || 'de pie levantarse'.includes(q))) items.push({ id: '__pie', e: '🧍', label: 'De pie' });
     if (!items.length) continue;
     const h = document.createElement('h4'); h.textContent = cat; box.appendChild(h);
@@ -1811,17 +1878,51 @@ function lanzar(id) {
 }
 $('animSearch').oninput = buildMenu;
 buildMenu();
-for (const a of ANIMACIONES) {
+function anadirBotones(a, antes = null) {
   for (const box of ['dock', 'reactions']) {
     if (box === 'reactions' && (a.pose || ['saltar', 'girar', 'bailar', 'estirar'].includes(a.id))) continue;
     const r = document.createElement('button');
     r.textContent = a.e; r.title = a.label; r.dataset.act = a.id;
     r.onclick = () => lanzar(a.id);
-    $(box).appendChild(r);
+    $(box).insertBefore(r, box === 'dock' ? antes : null);
   }
 }
-{ const r = document.createElement('button'); r.textContent = '🧍'; r.title = 'De pie'; r.dataset.act = '__pie'; r.onclick = () => lanzar('__pie'); $('dock').appendChild(r); }
+for (const a of ANIMACIONES) anadirBotones(a);
+const btnPie = document.createElement('button');
+{ const r = btnPie; r.textContent = '🧍'; r.title = 'De pie'; r.dataset.act = '__pie'; r.onclick = () => lanzar('__pie'); $('dock').appendChild(r); }
 $('togAuto').onchange = e => { autoMode = e.target.checked; };
+
+/* ---------- detección automática de animaciones en /animaciones ---------- */
+function extraerAnimaciones(mod) {
+  const out = [];
+  const ver = v => {
+    if (Array.isArray(v)) v.forEach(ver);
+    else if (v && typeof v === 'object' && typeof v.id === 'string' && typeof v.fn === 'function') out.push(v);
+  };
+  Object.values(mod).forEach(ver);
+  return out;
+}
+function registrarAnimacion(an) {
+  if (ACTIONS[an.id] || POSES[an.id]) return false;
+  an.label ||= an.id; an.e ||= '✨'; an.cat ||= 'Detectadas';
+  if (!an.pose && typeof an.dur !== 'number') an.dur = 2;
+  if (an.pose) { POSES[an.id] = an; poseSt.w[an.id] = 0; } else ACTIONS[an.id] = an;
+  LISTA_ANIM.push(an);
+  if (!LISTA_CATS.includes(an.cat)) LISTA_CATS.push(an.cat);
+  anadirBotones(an, btnPie);
+  return true;
+}
+async function detectarAnimaciones() {
+  const rutas = (await listarRepo()).filter(p => /^animaciones\/.+\.m?js$/i.test(p) && !/^animaciones\/index\.m?js$/i.test(p));
+  let nuevas = 0;
+  await Promise.all(rutas.map(async p => {
+    try {
+      for (const an of extraerAnimaciones(await import(rutaURL(p)))) if (registrarAnimacion(an)) nuevas++;
+    } catch (e) { console.warn('No se pudo cargar la animación', p, e); }
+  }));
+  if (nuevas) { buildMenu(); toast(`✨ ${nuevas} animación(es) nueva(s) detectada(s)`); }
+}
+detectarAnimaciones();
 
 /* ==================== INTERFAZ DEL JUEGO ==================== */
 const minis = crearMinijuegos({
