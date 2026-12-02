@@ -56,12 +56,24 @@ import masaje from './masaje.js';
 import flexibilidad from './flexibilidad.js';
 import relajacion from './relajacion.js';
 import estiramiento from './estiramiento.js';
+import meditacion from './meditacion.js';
+import respiracion from './respiracion.js';
+import yogaAvanzado from './yogaAvanzado.js';
+import estiramientoProfundo from './estiramientoProfundo.js';
+import concentracion from './concentracion.js';
+import calentamiento from './calentamiento.js';
+import relajacionTotal from './relajacionTotal.js';
+import posturaEspecial from './posturaEspecial.js';
+import equilibrio from './equilibrio.js';
+import descansoProfundo from './descansoProfundo.js';
+import flujo from './flujo.js';
 
 export const ANIMACIONES = [
   saludar, asentir, negar, reir, pensar, encoger, estirar, guino, sorpresa, hablar, bailar, mirar, aplaudir, corazon, paz, saltar, girar, bostezar, timida, enfadada, triste, sonreir, senalar, agachada, sentada,
   alcanzar, beber, comer, regar, sentadaSilla, tumbada,
   pulgar, ok, cruzarBrazos, senalarArriba, saludoDoble, taparOjos, chocar, risaTapada, confusa, puchero, sacudirManos, movil, escribir, selfie, leer, cocinar, fregar, barrer, peinarse, jugarConsola, acariciar,
-  masaje, flexibilidad, relajacion, estiramiento
+  masaje, flexibilidad, relajacion, estiramiento,
+  meditacion, respiracion, yogaAvanzado, estiramientoProfundo, concentracion, calentamiento, relajacionTotal, posturaEspecial, equilibrio, descansoProfundo, flujo
 ];
 
 export const CATEGORIAS = ['Gestos', 'Emociones', 'Baile', 'Movimiento', 'Casa', 'Poses'];
