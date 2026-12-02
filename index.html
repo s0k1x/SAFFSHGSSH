@@ -966,7 +966,7 @@ function speak(text) {
 function say(text) {
   const el = $('subs');
   const full = text || PHRASES[(phraseIdx++) % PHRASES.length];
-  talkUntil = clock.elapsedTime + Math.min(6, 0.4 + full.length * 0.055);
+  talkUntil = simTime + Math.min(6, 0.4 + full.length * 0.055);
   speak(full);
   let i = 0;
   el.textContent = ''; el.classList.add('show');
@@ -1114,7 +1114,7 @@ function screenDir(lado) {   // dirección de pantalla izquierda/derecha en el s
   return lado === 'izq' ? rt.negate() : rt;
 }
 function empezarPaso(p) {
-  p.t0 = clock.elapsedTime;
+  p.t0 = simTime;
   switch (p.t) {
     case 'anim': p.n = 0; play(p.id); p.fin = ACTIONS[p.id].dur - 0.35; break;
     case 'pose': setPose(p.id); break;
@@ -1153,7 +1153,7 @@ function empezarPaso(p) {
 function pasoTerminado(p, el) {
   switch (p.t) {
     case 'anim':
-      if (el >= p.fin) { if (++p.n < (p.veces || 1)) { p.t0 = clock.elapsedTime; const i = playing.findIndex(q => q.name === p.id); if (i >= 0) playing.splice(i, 1); play(p.id); return false; } return true; }
+      if (el >= p.fin) { if (++p.n < (p.veces || 1)) { p.t0 = simTime; const i = playing.findIndex(q => q.name === p.id); if (i >= 0) playing.splice(i, 1); play(p.id); return false; } return true; }
       return false;
     case 'pose': return el > 1.0;
     case 'decir': return el > 1.2;
@@ -1168,7 +1168,7 @@ function pasoTerminado(p, el) {
 }
 function runQueue(dt) {
   if (!pasoActual && cola.length) { pasoActual = cola.shift(); empezarPaso(pasoActual); }
-  if (pasoActual && pasoTerminado(pasoActual, clock.elapsedTime - pasoActual.t0)) pasoActual = null;
+  if (pasoActual && pasoTerminado(pasoActual, simTime - pasoActual.t0)) pasoActual = null;
 }
 function ordenar(texto) {
   texto = texto.trim();
@@ -1239,7 +1239,7 @@ function updateLookPoint(ev) {
   setMouse(ev);
   const d = camera.position.distanceTo(rig.bones.Head.getWorldPosition(_v));
   mousePt = raycaster.ray.at(d, new THREE.Vector3());
-  gaze.lastMouse = clock.elapsedTime;
+  gaze.lastMouse = simTime;
 }
 renderer.domElement.addEventListener('pointermove', updateLookPoint);
 renderer.domElement.addEventListener('pointerdown', ev => {
@@ -1287,14 +1287,15 @@ function onModelClick(point) {
 
 /* ==================== BUCLE ==================== */
 const clock = new THREE.Clock();
-let frameDt = 1 / 60;
+let frameDt = 1 / 60, simTime = 0;
 let frameCount = 0, lastFps = performance.now();
 const _prevRoot = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  const time = clock.elapsedTime;
+  simTime += dt;
+  const time = simTime;
   frameDt = dt;
 
   if (model) {
