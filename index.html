@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Prototipo 3D - Modelo Real + Física</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0c090b;font-family:system-ui,sans-serif;color:#eee}
+  #ui{
+    position:absolute;top:14px;left:14px;
+    background:rgba(0,0,0,0.82);backdrop-filter:blur(16px);
+    padding:16px 18px;border-radius:16px;font-size:13px;line-height:1.7;
+    user-select:none;max-width:280px;border:1px solid rgba(255,255,255,0.09);
+    box-shadow:0 12px 40px rgba(0,0,0,0.5);z-index:10;
+  }
+  #ui b{font-size:14.5px;letter-spacing:0.4px;display:block;margin-bottom:6px}
+  #ui label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0}
+  #ui input[type=range]{width:125px;accent-color:#ff7a9a}
+  #ui hr{border:none;border-top:1px solid rgba(255,255,255,0.12);margin:12px 0}
+  #ui button{
+    width:100%;padding:8px 0;margin-top:6px;border:none;border-radius:8px;
+    background:#ff7a9a;color:#111;font-weight:600;cursor:pointer;font-size:13px;
+  }
+  #ui button:hover{background:#ff92ad}
+  #mode{margin-top:4px;font-size:12.5px}
+  #hint{
+    position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+    font-size:12px;opacity:0.55;background:rgba(0,0,0,0.55);
+    padding:7px 16px;border-radius:24px;pointer-events:none;z-index:10;
+  }
+  #loading{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#0c090b;z-index:100;font-size:16px;flex-direction:column;gap:12px;
+  }
+  #loading .bar{
+    width:220px;height:6px;background:#222;border-radius:4px;overflow:hidden;
+  }
+  #loading .fill{
+    height:100%;width:0%;background:linear-gradient(90deg,#ff7a9a,#ffb0c0);transition:width 0.2s;
+  }
+  #fps{position:absolute;top:14px;right:14px;font-size:11px;opacity:0.35;z-index:10}
+</style>
+</head>
+<body>
+<div id="loading">
+  <div pot>Cargando modelo...</div>
+  <div class="bar"><div class="fill" id="loadFill"></div></div>
+  <div id="loadPct" style="font-size:12px;opacity:0.6">0%</div>
+</div>
+
+<div id="ui" style="display:none">
+  <b>Personalización</b>
+  <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
+  <label>Peso corporal <input id="sWeight" type="range" min="0.85" max="1.25" step="0.01" value="1.0"></label>
+  <label>Cadera <input id="sHip" type="range" min="0.85" max="1.35" step="0.01" value="1.0"></label>
+  <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+  <hr>
+  <label style="margin-bottom:8px">
+    <span>Ropa</span>
+    <input id="togClothes" type="checkbox" checked style="width:auto;accent-color:#ff7a9a">
+  </label>
+  <div id="mode">Herramienta: <b>dedo</b></div>
+  <div style="opacity:.55;font-size:11px;margin-top:3px">Click en pechos → física</div>
+</div>
+
+<div id="hint" style="display:none">Arrastra para orbitar · Rueda para zoom · Click en pechos</div>
+<div id="fps"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+/* ==================== ESCENA ==================== */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x100c0e);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(0, 1.55, 3.4);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.35, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 1.2;
+controls.maxDistance = 8;
+controls.maxPolarAngle = Math.PI * 0.88;
+
+/* ==================== LUCES ==================== */
+const key = new THREE.DirectionalLight(0xffe9d8, 2.6);
+key.position.set(2.8, 5.5, 3.8);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 20;
+key.shadow.camera.left = -3; key.shadow.camera.right = 3;
+key.shadow.camera.top = 4; key.shadow.camera.bottom = -1;
+key.shadow.bias = -0.0003;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x9ab6ff, 0.55);
+fill.position.set(-4, 2.5, 1.8);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xff8ab5, 1.3);
+rim.position.set(-1.2, 3.2, -4.5);
+scene.add(rim);
+
+scene.add(new THREE.HemisphereLight(0xfff6f0, 0x281820, 0.35));
+
+/* ==================== SUELO ==================== */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(12, 64),
+  new THREE.MeshStandardMaterial({ color: 0x1a1418, roughness: 0.92 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
+scene.add(floor);
+
+/* ==================== ESTADO ==================== */
+const params = {
+  bust: 1.0,
+  weight: 1.0,
+  hip: 1.0,
+  bounce: 0.65
+};
+
+let model = null;
+let skeleton = null;
+let leftBreastBone = null;
+let rightBreastBone = null;
+let spineBone = null;
+let hipBone = null;
+let clothesMeshes = [];
+let bodyMeshes = [];
+
+// Física de pechos
+const breastPhysics = {
+  L: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null },
+  R: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null }
+};
+
+/* ==================== CARGAR MODELO ==================== */
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+loader.setDRACOLoader(draco);
+
+const loadFill = document.getElementById('loadFill');
+const loadPct = document.getElementById('loadPct');
+
+loader.load(
+  './model.glb',
+  (gltf) => {
+    model = gltf.scene;
+    
+    // Escalar y centrar el modelo (originalmente ~167 unidades de alto)
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    
+    const scale = 1.68 / size.y; // altura objetivo ~1.68m
+    model.scale.setScalar(scale);
+    
+    // Reposicionar para que los pies toquen y=0
+    model.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(model);
+    model.position.y = -box2.min.y;
+    model.position.x = 0;
+    model.position.z = 0;
+    
+    // Buscar bones y meshes
+    model.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        
+        // Mejorar materiales un poco
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => {
+            if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+              m.roughness = Math.min(m.roughness ?? 0.6, 0.65);
+              m.envMapIntensity = 0.9;
+            }
+          });
+        }
+        
+        const name = (obj.name || '').toLowerCase();
+        if (name.includes('bra') || name.includes('underwear') || name.includes('bottom')) {
+          clothesMeshes.push(obj);
+        } else {
+          bodyMeshes.push(obj);
+        }
+      }
+      
+      if (obj.isBone) {
+        const n = obj.name || '';
+        if (n.includes('L_Breast') || n === 'EM3D_Base_L_Breast') leftBreastBone = obj;
+        if (n.includes('R_Breast') || n === 'EM3D_Base_R_Breast') rightBreastBone = obj;
+        if (n.includes('Spine02') || n.includes('Spine_02') || n === 'EM3D_Base_Spine02') spineBone = obj;
+        if (n.includes('Hip') && !n.includes('Share') || n === 'EM3D_Base_Hip') hipBone = obj;
+      }
+    });
+    
+    // Guardar rotaciones/posiciones base de pechos
+    if (leftBreastBone) {
+      breastPhysics.L.baseRot = leftBreastBone.rotation.clone();
+      breastPhysics.L.basePos = leftBreastBone.position.clone();
+    }
+    if (rightBreastBone) {
+      breastPhysics.R.baseRot = rightBreastBone.rotation.clone();
+      breastPhysics.R.basePos = rightBreastBone.position.clone();
+    }
+    
+    scene.add(model);
+    
+    // Ajustar cámara al modelo
+    const finalBox = new THREE.Box3().setFromObject(model);
+    const finalCenter = finalBox.getCenter(new THREE.Vector3());
+    controls.target.copy(finalCenter);
+    controls.target.y += 0.15;
+    camera.position.set(finalCenter.x, finalCenter.y + 0.25, finalCenter.z + 2.8);
+    controls.update();
+    
+    // UI
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('ui').style.display = 'block';
+    document.getElementById('hint').style.display = 'block';
+    
+    console.log('Modelo cargado');
+    console.log('Left breast bone:', leftBreastBone?.name);
+    console.log('Right breast bone:', rightBreastBone?.name);
+    console.log('Clothes meshes:', clothesMeshes.length);
+  },
+  (progress) => {
+    if (progress.total > 0) {
+      const pct = Math.round((progress.loaded / progress.total) * 100);
+      loadFill.style.width = pct + '%';
+      loadPct.textContent = pct + '%';
+    }
+  },
+  (err) => {
+    console.error(err);
+    loadPct.textContent = 'Error al cargar el modelo';
+  }
+);
+
+/* ==================== UI ==================== */
+document.getElementById('sBust').oninput = e => { params.bust = +e.target.value; };
+document.getElementById('sWeight').oninput = e => { params.weight = +e.target.value; };
+document.getElementById('sHip').oninput = e => { params.hip = +e.target.value; };
+document.getElementById('sBounce').oninput = e => { params.bounce = +e.target.value; };
+
+document.getElementById('togClothes').onchange = e => {
+  const visible = e.target.checked;
+  clothesMeshes.forEach(m => m.visible = visible);
+};
+
+/* ==================== FÍSICA DE PECHOS ==================== */
+function kickBreast(side, force) {
+  const p = breastPhysics[side];
+  if (!p) return;
+  const strength = 1.0 + params.bounce * 1.8;
+  p.vel.add(force.clone().multiplyScalar(strength));
+}
+
+function updateBreastPhysics(dt) {
+  const k = 38 - params.bounce * 16;
+  const damp = 6.0 + params.bounce * 4.0;
+  
+  for (const side of ['L', 'R']) {
+    const p = breastPhysics[side];
+    const bone = side === 'L' ? leftBreastBone : rightBreastBone;
+    if (!bone || !p.baseRot) continue;
+    
+    // spring
+    const acc = p.off.clone().multiplyScalar(-k).add(p.vel.clone().multiplyScalar(-damp));
+    acc.y -= 2.2; // gravedad
+    
+    p.vel.addScaledVector(acc, dt);
+    p.off.addScaledVector(p.vel, dt);
+    p.off.clampLength(0, 0.22);
+    
+    // aplicar al bone
+    bone.rotation.x = p.baseRot.x + p.off.y * 0.9;
+    bone.rotation.z = p.baseRot.z + (side === 'L' ? -1 : 1) * p.off.x * 0.85;
+    bone.rotation.y = p.baseRot.y + p.off.z * 0.3;
+    
+    // pequeña traslación
+    bone.position.x = p.basePos.x + p.off.x * 0.04;
+    bone.position.y = p.basePos.y + p.off.y * 0.05;
+    bone.position.z = p.basePos.z + p.off.z * 0.06;
+  }
+}
+
+/* ==================== INTERACCIÓN ==================== */
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function onPointerDown(ev) {
+  if (!model) return;
+  
+  mouse.x = (ev.clientX / innerWidth) * 2 - 1;
+  mouse.y = -(ev.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  
+  const meshes = [];
+  model.traverse(o => { if (o.isMesh && o.visible) meshes.push(o); });
+  
+  const hits = raycaster.intersectObjects(meshes, false);
+  if (!hits.length) return;
+  
+  const hit = hits[0];
+  const point = hit.point;
+  
+  // Determinar lado por posición X relativa al centro
+  const localPoint = model.worldToLocal(point.clone());
+  
+  if (localPoint.y > 1.1 && localPoint.y < 1.55) { // zona de pechos aproximada
+    if (localPoint.x < -0.05) {
+      // pecho izquierdo
+      const dir = new THREE.Vector3(localPoint.x, localPoint.y - 1.35, localPoint.z).normalize();
+      kickBreast('L', dir.multiplyScalar(0.9));
+    } else if (localPoint.x > 0.05) {
+      const dir = new THREE.Vector3(localPoint.x, localPoint.y - 1.35, localPoint.z).normalize();
+      kickBreast('R', dir.multiplyScalar(0.9));
+    } else {
+      // centro → ambos
+      kickBreast('L', new THREE.Vector3(-0.3, 0.5, 0.2));
+      kickBreast('R', new THREE.Vector3(0.3, 0.5, 0.2));
+    }
+  } else {
+    // click en otra parte → reacción suave
+    kickBreast('L', new THREE.Vector3((Math.random()-0.5)*0.25, 0.35, 0.15));
+    kickBreast('R', new THREE.Vector3((Math.random()-0.5)*0.25, 0.35, 0.15));
+  }
+}
+
+renderer.domElement.addEventListener('pointerdown', onPointerDown);
+
+/* ==================== ANIMACIÓN ==================== */
+let t = 0;
+const clock = new THREE.<|reserved_token_163711|>Clock();
+const fpsEl = document.getElementById('fps');
+let frameCount = 0;
+let lastFps = performance.now();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.033);
+  t += dt;
+  
+  if (model) {
+    // Respiración
+    const breathe = Math.sin(t * 1.25) * 0.5 + 0.5;
+    
+    if (spineBone) {
+      spineBone.rotation.x = (spineBone.userData.baseRotX ?? 0) + breathe * 0.025;
+      if (spineBone.userData.baseRotX === undefined) {
+        spineBone.userData.baseRotX = spineBone.rotation.x;
+      }
+    }
+    
+    // Aplicar personalización
+    if (leftBreastBone && rightBreastBone) {
+      const bustScale = params.bust;
+      leftBreastBone.scale.setScalar(bustScale);
+      rightBreastBone.scale.setScalar(bustScale);
+    }
+    
+    // Peso y cadera (aproximado escalando el root o hip)
+    if (hipBone) {
+      hipBone.scale.x = params.hip;
+      hipBone.scale.z = params.hip;
+      hipBone.scale.y = params.weight;
+    }
+    
+    // Física
+    updateBreastPhysics(dt);
+    
+    // Pequeño balanceo idle
+    model.rotation.y = Math.sin(t * 0.4) * 0.015;
+  }
+  
+  controls.update();
+  renderer.render(scene, camera);
+  
+  // FPS
+  frameCount++;
+  if (performance.now() - lastFps > 1000) {
+    fpsEl.textContent = frameCount + ' fps';
+    frameCount = 0;
+    lastFps = performance.now();
+  }
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
