@@ -70,6 +70,8 @@ const INTENCIONES = {
   r_movil:   ['mira el movil', 'coge el movil', 'movil', 'mira tu telefono'],
   r_mensaje: ['escribe un mensaje', 'manda un mensaje', 'envia un whatsapp', 'escribe en el movil'],
   r_selfie:  ['hazte un selfie', 'selfie', 'hazte una foto', 'sacate una foto'],
+  r_acariciarGata: ['acaricia a la gata', 'acaricia a miso', 'mima a la gata', 'juega con la gata', 've con miso', 'acaricia al gato'],
+  r_musica:  ['pon musica', 'pon un disco', 'pon el tocadiscos', 'musica', 'pon una cancion'],
   r_cocina:  ['ve a la cocina', 'vete a la cocina', 'a la cocina', 'cocina'],
   r_dormitorio: ['ve al dormitorio', 'vete al cuarto', 've a tu habitacion', 'al dormitorio', 'habitacion'],
   r_salon:   ['ve al salon', 'vete al salon', 'al salon', 'salon', 've a la sala'],
@@ -260,7 +262,7 @@ export class Cerebro {
       case 'agachada': case 'sentada': return { pasos: [{ t: 'pose', id }] };
       case 'r_beber': case 'r_comer': case 'r_cama': case 'r_sofa': case 'r_tele': case 'r_teleOff': case 'r_regar':
       case 'r_luz': case 'r_cocina': case 'r_dormitorio': case 'r_salon': case 'r_leer': case 'r_cafe': case 'r_cocinar':
-      case 'r_fregar': case 'r_barrer': case 'r_consola': case 'r_movil': case 'r_mensaje': case 'r_selfie':
+      case 'r_fregar': case 'r_barrer': case 'r_consola': case 'r_movil': case 'r_mensaje': case 'r_selfie': case 'r_acariciarGata': case 'r_musica':
         return { pasos: [{ t: 'rutina', id: { r_cama: 'dormirCama' }[id] || id.slice(2) }] };
       case 'levantar': return { pasos: [{ t: 'pose', id: null }] };
       case 'caminar': case 'correr':

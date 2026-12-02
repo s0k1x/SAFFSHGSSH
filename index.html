@@ -240,6 +240,95 @@
     #panel{top:auto}
     .hudInfo{min-width:112px}
   }
+
+  /* ---------- capa de juego ---------- */
+  .hudGame{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding-left:12px;margin-left:2px;border-left:1px solid var(--line);min-width:118px}
+  .hudStars{font-family:var(--display);font-size:16px;font-weight:600;white-space:nowrap}
+  .hudLevel{display:flex;flex-direction:column;gap:3px;font-size:11.5px;opacity:.85;white-space:nowrap}
+  .hudLevel i{height:5px;border-radius:3px;background:rgba(255,255,255,0.12);overflow:hidden;position:relative}
+  .hudLevel i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--rose),#ffd0da);border-radius:3px;transition:width .6s}
+  .hudClock{font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+  #gameNav{position:fixed;z-index:14;right:calc(12px + var(--sar));top:calc(76px + var(--sat));display:flex;flex-direction:column;gap:8px}
+  #gameNav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:66px;height:62px;border-radius:16px;border:1px solid var(--line);
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-size:11.5px;font-weight:500;cursor:pointer}
+  #gameNav button span{font-size:22px;line-height:1}
+  #gameNav button:active{transform:scale(.94)}
+  #misDot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 2px var(--plum)}
+  #sheet,#mini{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,6,12,0.45)}
+  #mini{background:transparent;align-items:flex-end;padding-bottom:calc(16px + var(--sab));pointer-events:none}
+  #sheet[hidden],#mini[hidden]{display:none}
+  .sheetCard,.miniCard{width:min(520px,100%);max-height:min(82vh,760px);overflow-y:auto;background:var(--plum);border:1px solid var(--line);border-radius:24px;padding:18px 18px 20px;box-shadow:0 30px 80px rgba(0,0,0,0.5)}
+  .miniCard{pointer-events:auto;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);max-height:62vh}
+  .sheetHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .sheetHead h2{flex:1;margin:0;font-family:var(--display);font-weight:600;font-size:26px;letter-spacing:-.01em}
+  .sheetHead button{width:40px;height:40px;border-radius:12px;border:none;background:var(--plum2);color:#fff;font-size:16px;cursor:pointer}
+  #miniScore{font-family:var(--display);font-size:15px;color:var(--rose);white-space:nowrap}
+  .sheetNote{opacity:.6;font-size:13px;margin:6px 0 10px}
+  #sheetBody h3{font-family:var(--display);font-weight:600;font-size:18px;margin:16px 0 8px}
+  .gameCards{display:grid;gap:10px}
+  .gameCards button{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:12px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--plum2);color:#fff;cursor:pointer}
+  .gameCards button span{grid-row:span 2;font-size:30px;text-align:center}
+  .gameCards button b{font-size:17px;font-weight:600}
+  .gameCards button small{font-family:var(--text);opacity:.65;font-size:13px}
+  .gameCards button:hover{border-color:var(--rose)}
+  .shopTabs{margin-bottom:4px}
+  .shopList{display:grid;gap:8px}
+  .shopItem{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--plum2)}
+  .shopItem .ico{font-size:28px;text-align:center}
+  .shopItem b{display:block;font-family:var(--display);font-weight:600;font-size:15.5px}
+  .shopItem small{opacity:.6;font-size:12.5px}
+  .shopItem button{min-width:104px;height:40px;border-radius:12px;border:none;background:var(--rose);color:var(--plum);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .shopItem button:disabled{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.5);cursor:default}
+  .shopItem button.on{background:transparent;color:#fff;border:1px solid var(--line)}
+  .misList{display:grid;gap:8px}
+  .misItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--plum2)}
+  .misItem b{font-family:var(--display);font-weight:500;font-size:15.5px}
+  .misItem i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,0.1);margin-top:7px;overflow:hidden}
+  .misItem i b{display:block;height:100%;background:var(--rose);border-radius:3px}
+  .misItem>span{font-family:var(--display);font-weight:600;color:var(--rose);white-space:nowrap}
+  .misItem.done{opacity:.6}
+  .misItem.done>span{color:#8fd18f;font-size:20px}
+  .logros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+  .logro{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid var(--line)}
+  .logro b{display:block;font-family:var(--display);font-weight:500;font-size:14.5px}
+  .logro small{opacity:.55;font-size:12px}
+  .logro.done{border-color:rgba(242,184,75,0.6)}
+  .miniMsg{text-align:center;font-family:var(--display);font-size:17px;margin:4px 0 12px;min-height:1.4em}
+  .miniBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .miniBtns.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .miniBtns.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .miniBtns button.big{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;border:1px solid var(--line);background:var(--plum2);color:#fff;font-size:13.5px;font-weight:500;cursor:pointer;touch-action:manipulation}
+  .miniBtns button.big span{font-size:30px;line-height:1.1}
+  .miniBtns button.big:active,.miniBtns button.big.flash{background:var(--rose);color:var(--plum)}
+  .miniBtns button.big:disabled{opacity:.45}
+  #rtCanvas{display:block;width:100%;height:min(34vh,300px);border-radius:16px;background:rgba(0,0,0,0.25);margin-bottom:10px}
+  #fxLayer{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+  .floatTxt{position:absolute;font-family:var(--display);font-weight:600;font-size:18px;color:#ffd36b;text-shadow:0 2px 6px rgba(0,0,0,0.5);animation:flotar 1.4s ease-out forwards}
+  @keyframes flotar{from{transform:translateY(0);opacity:1}to{transform:translateY(-46px);opacity:0}}
+  .conf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:caer linear forwards}
+  @keyframes caer{to{transform:translateY(105vh) rotate(720deg)}}
+  #banner{position:fixed;z-index:45;left:50%;top:calc(18% + var(--sat));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:14px 26px;border-radius:20px;background:var(--plum);border:1px solid var(--rose);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.5);pointer-events:none}
+  #banner[hidden]{display:none}
+  #banner.show{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+  #banner small{opacity:.7;font-size:13px}
+  #banner b{font-family:var(--display);font-weight:600;font-size:24px}
+  #banner span{color:var(--rose);font-family:var(--display);font-weight:600}
+  body.creando #gameNav{display:none!important}
+  @media (max-width:720px){
+    #hud{padding:6px 10px 6px 6px;gap:8px}
+    .hudInfo{min-width:96px}
+    .hudGame{min-width:92px;padding-left:8px}
+    .hudLevel span{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+    #gameNav{top:auto;bottom:calc(150px + var(--sab));gap:6px}
+    #gameNav button{width:56px;height:54px;font-size:10.5px}
+    #gameNav button span{font-size:19px}
+    #btnCall{width:46px;height:46px}
+    .sheetHead h2{font-size:22px}
+    #mini{padding:10px 10px calc(10px + var(--sab))}
+  }
+
   @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -258,7 +347,21 @@
     <div class="hudMood" id="hudMood">🙂 Tranquila</div>
     <div class="hudBars"><i title="Sed"><b id="hb_sed"></b></i><i title="Hambre"><b id="hb_hambre"></b></i><i title="Energía"><b id="hb_energia"></b></i></div>
   </div>
+  <div class="hudGame">
+    <div class="hudStars" id="hudStars">⭐ <b id="gStars">0</b></div>
+    <div class="hudLevel"><span id="gLevel">Nv 1</span><i><b id="gXp"></b></i></div>
+    <div class="hudClock" id="gClock">09:00</div>
+  </div>
 </div>
+<nav id="gameNav" style="display:none">
+  <button id="btnJugar"><span>🎮</span>Jugar</button>
+  <button id="btnTienda"><span>🛍️</span>Tienda</button>
+  <button id="btnMisiones"><span>📋</span>Misiones<i id="misDot" hidden></i></button>
+</nav>
+<div id="sheet" hidden><div class="sheetCard"><div class="sheetHead"><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Cerrar">✕</button></div><div id="sheetBody"></div></div></div>
+<div id="mini" hidden><div class="miniCard"><div class="sheetHead"><h2 id="miniTitle"></h2><span id="miniScore"></span><button id="miniClose" aria-label="Cerrar">✕</button></div><div id="miniBody"></div></div></div>
+<div id="fxLayer"></div>
+<div id="banner" hidden></div>
 <button id="btnCall" class="fab" title="Videollamada" style="display:none">📹 <span>Videollamada</span></button>
 <div id="fps"></div>
 
@@ -347,6 +450,10 @@ import { Mente } from './ia/mente.js';
 import { crearCasa, crearProps } from './escena/casa.js';
 import { crearNav } from './escena/nav.js';
 import { crearRender, pielRealista } from './escena/render.js';
+import { crearGata, crearCielo, crearLluvia, crearMariposa, crearPaquete, crearAccesorio, POS_ACCESORIO, crearMueble, SITIO_MUEBLE } from './escena/extras.js';
+import { Juego } from './juego/estado.js';
+import { crearMinijuegos } from './juego/minijuegos.js';
+import { CATALOGO } from './juego/tienda.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -401,7 +508,8 @@ scene.add(rim);
 const rim2 = new THREE.DirectionalLight(0xb39cff, 0.9);
 rim2.position.set(2.5, 2.0, -3.5);
 scene.add(rim2);
-scene.add(new THREE.HemisphereLight(0xfff6f0, 0x281820, 0.35));
+const hemi = new THREE.HemisphereLight(0xfff6f0, 0x281820, 0.35);
+scene.add(hemi);
 
 /* ==================== SUELO + AMBIENTE ==================== */
 function radialTexture(stops, size = 256) {
@@ -462,7 +570,25 @@ scene.add(fx);
 // la casa (sin paredes) y los objetos que puede coger
 const casa = crearCasa(scene);
 const props = crearProps(scene);
-const nav = crearNav(casa.obstaculos);
+let nav = crearNav(casa.obstaculos);
+const juego = new Juego();
+const mueblesComprados = {};
+function reconstruirNav() {
+  const extra = Object.values(mueblesComprados).filter(m => !m.userData.plano);
+  nav = crearNav([...casa.obstaculos, ...extra]);
+}
+function colocarMueble(id) {
+  if (mueblesComprados[id] || !SITIO_MUEBLE[id]) return;
+  const m = crearMueble(id); const [x, z] = SITIO_MUEBLE[id];
+  m.position.set(x, 0, z); scene.add(m); mueblesComprados[id] = m;
+  reconstruirNav();
+}
+for (const it of CATALOGO) if (it.tipo === 'mueble' && juego.tiene(it.id)) colocarMueble(it.id);
+const gata = crearGata(scene, () => nav);
+const cielo = crearCielo({ key, fill, rim, hemi, renderer });
+const lluvia = crearLluvia(scene);
+const mariposa = crearMariposa(scene);
+const paquete = crearPaquete(scene);
 let enMano = null, propAuto = null;
 
 /* ==================== ESTADO ==================== */
@@ -613,7 +739,7 @@ loader.load('./model.glb', (gltf) => {
   resetSceneCamera();
 
   $('loading').classList.add('hide');
-  $('hud').style.display = 'flex'; $('btnCall').style.display = 'flex';
+  $('hud').style.display = 'flex'; $('btnCall').style.display = 'flex'; $('gameNav').style.display = 'flex';
   $('dock').style.display = 'flex';
   $('chatForm').style.display = 'flex';
   toast('Escríbele o háblale: «agáchate de espaldas», «salta 3 veces y saluda»…', 6000);
@@ -799,6 +925,22 @@ function setupRig() {
   root.y = model.position.y;
   root.y0 = root.y;
   aplicarAspecto();
+  equiparAccesorios();
+}
+const accesoriosPuestos = {};
+function equiparAccesorios() {
+  const head = rig.bones.Head; if (!head) return;
+  for (const id in POS_ACCESORIO) {
+    const quiere = !!juego.s.equipado[id] && juego.tiene(id);
+    if (quiere && !accesoriosPuestos[id]) {
+      const g = crearAccesorio(id), holder = new THREE.Group();
+      holder.add(g);
+      holder.quaternion.copy(rig.w0i.Head);                       // ejes del modelo en reposo
+      holder.scale.setScalar(1 / baseScale);                      // el hueso trabaja en centímetros
+      holder.position.copy(POS_ACCESORIO[id]).applyQuaternion(rig.w0i.Head).divideScalar(baseScale);
+      head.add(holder); accesoriosPuestos[id] = holder;
+    } else if (!quiere && accesoriosPuestos[id]) { head.remove(accesoriosPuestos[id]); delete accesoriosPuestos[id]; }
+  }
 }
 
 const SIDE = s => (s === 'L' ? rig.sL : -rig.sL);
@@ -1247,7 +1389,7 @@ function say(text) {
 function setCall(on) {
   call.on = on;
   $('callUI').style.display = on ? 'block' : 'none';
-  $('hud').style.display = on ? 'none' : 'flex'; $('btnCall').style.display = on ? 'none' : 'flex';
+  $('hud').style.display = on ? 'none' : 'flex'; $('btnCall').style.display = on ? 'none' : 'flex'; $('gameNav').style.display = on ? 'none' : 'flex';
   $('dock').style.display = on ? 'none' : 'flex';
   document.body.classList.toggle('incall', on);
   if (on) $('panel').classList.add('closed');
@@ -1507,6 +1649,32 @@ function rutina(id) {
     case 'movil': return [{ t: 'anim', id: 'movil', veces: 2 }, { t: 'pensar', texto: elegirFrase(['Jajaja, qué vídeo más gracioso', 'A ver qué hay de nuevo…', 'Me ha escrito una amiga']) }];
     case 'mensaje': return [{ t: 'anim', id: 'escribir', veces: 1 }, { t: 'pensar', texto: 'Enviado ✅' }];
     case 'selfie': return [{ t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'selfie', veces: 1 }, { t: 'decir', texto: elegirFrase(['¡Esta sale genial! 📸', 'Otra… ¡perfecta!', '¡Clic! 📸']) }];
+    case 'acariciarGata': {
+      const g = gata.grupo.position;
+      const dir = new THREE.Vector3(root.pos.x - g.x, 0, root.pos.z - g.z).normalize().multiplyScalar(0.55);
+      const p = g.clone().add(dir);
+      return [avisar(elegirFrase(['¡Miso! Ven aquí, bonita 🐈', 'Voy a mimar a Miso', '¿Dónde está mi gatita?']), 'Echo de menos a Miso'),
+        { t: 'irA', x: p.x, z: p.z }, { t: 'orientarH', h: Math.atan2(g.x - p.x, g.z - p.z) }, { t: 'anim', id: 'acariciar', veces: 1 },
+        { t: 'decir', texto: elegirFrase(['¡Qué suave es! 😻', 'Ronronea… 💕', '¿Quién es la gata más bonita?']) }, { t: 'juego', ev: 'gata:caricia' }];
+    }
+    case 'musica': {
+      const m = mueblesComprados.tocadiscos; if (!m) return [{ t: 'decir', texto: 'Ojalá tuviera un tocadiscos… 🎶' }];
+      const p = m.position.clone().add(new THREE.Vector3(0.55, 0, 0.1));
+      return [avisar('¡Voy a poner música! 🎶', 'Un poco de música…'), { t: 'irA', x: p.x, z: p.z }, { t: 'orientarH', h: -Math.PI / 2 },
+        { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'musica', v: true }, { t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'bailar', veces: 2 },
+        { t: 'anim', id: 'girar', veces: 1 }, { t: 'musica', v: false }];
+    }
+    case 'pastel': case 'helado': return [{ t: 'orientar', modo: 'frente' }, { t: 'coger', p: 'manzana' }, { t: 'anim', id: 'comer', veces: 2 }, { t: 'soltar' },
+      { t: 'necesidad', k: 'hambre', v: id === 'pastel' ? 0 : 0.3 }, { t: 'necesidad', k: 'felicidad', v: 1 },
+      { t: 'decir', texto: id === 'pastel' ? '¡Qué pastel tan rico! 🍰 ¡Gracias!' : '¡Heladito! 🍦 Te quiero mucho' }, { t: 'anim', id: 'saludoDoble', veces: 1 }];
+    case 'cafeEspecial': return [{ t: 'coger', p: 'taza' }, { t: 'anim', id: 'beber', veces: 1 }, { t: 'soltar' }, { t: 'necesidad', k: 'energia', v: 1 },
+      { t: 'decir', texto: '¡Wow, qué energía! ☕⚡' }, { t: 'anim', id: 'saltar', veces: 1 }];
+    case 'paquete': {
+      const p = paquete.grupo.position, d = new THREE.Vector3(root.pos.x - p.x, 0, root.pos.z - p.z).normalize().multiplyScalar(0.5);
+      const q = p.clone().add(d);
+      return [{ t: 'decir', texto: '¡Ha llegado un paquete! 📦' }, { t: 'irA', x: q.x, z: q.z, correr: true }, { t: 'orientarH', h: Math.atan2(p.x - q.x, p.z - q.z) },
+        { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'abrirPaquete' }, { t: 'anim', id: 'sorpresa', veces: 1 }];
+    }
     case 'cocina': return ir(O.encimera);
     case 'dormitorio': return ir(O.cama);
     case 'salon': return ir(O.sofa);
@@ -1540,7 +1708,7 @@ function puntoAleatorio() {
 }
 function pensarSiguiente() {
   const c = new THREE.Vector3(camera.position.x, 0, camera.position.z);
-  const plan = mente.decidir({ enLlamada: call.on, puntoAleatorio, lejosDeCamara: c.distanceTo(root.pos) > 4.5 });
+  const plan = mente.decidir({ enLlamada: call.on, puntoAleatorio, lejosDeCamara: c.distanceTo(root.pos) > 4.5, tieneMusica: !!mueblesComprados.tocadiscos });
   cola.push(...plan.pasos);
 }
 const NOMBRES_NEC = { sed: '💧 Sed', hambre: '🍎 Hambre', energia: '⚡ Energía', aburrimiento: '😒 Aburrimiento', social: '💬 Ganas de hablar', felicidad: '😊 Felicidad', curiosidad: '🧐 Curiosidad' };
@@ -1555,6 +1723,61 @@ setInterval(() => {
   $('hudAva').textContent = nombreChica().charAt(0).toUpperCase(); mente.nombrePropio = nombreChica();
   $('mindDoing').textContent = (pasoActual && pasoActual.origen !== 'mente' && cola.length + 1 ? 'Haciendo lo que le pediste' : ACT_TXT[mente.actividad] || '') + (mente.nombre ? ' · Te conoce: ' + mente.nombre : '');
 }, 500);
+
+/* ==================== MUNDO: HORA, SUCESOS, MANO DE PPT ==================== */
+let musicaOn = false, manoPPT = null, manoW = 0, bailando = false, ultimaHora = juego.s.hora;
+let proxSuceso = 50 + Math.random() * 40, proxCuidado = 60, esNoche = false;
+function horaTexto(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
+function mundoTick(dt, time) {
+  // reloj: un día = 12 minutos
+  const libre = !creador.activo && !minis.activo;
+  juego.s.hora = (juego.s.hora + dt / 30) % 24;
+  if (ultimaHora > juego.s.hora) { juego.evento('medianoche', 5); }
+  ultimaHora = juego.s.hora;
+  const c = cielo.aplicar(juego.s.hora);
+  if (c.noche !== esNoche) {
+    esNoche = c.noche;
+    if (esNoche && !casa.objetos.lampara.on) casa.lamparaOn(true);
+    if (!esNoche && casa.objetos.lampara.on) casa.lamparaOn(false);
+    if (esNoche && libre && !call.on) think('Se está haciendo de noche… 🌙');
+  }
+  if (esNoche) mente.n.energia = Math.max(0, mente.n.energia - dt * 0.003);
+  // sucesos aleatorios
+  proxSuceso -= dt;
+  if (proxSuceso <= 0 && libre && !call.on && !cola.length) {
+    proxSuceso = 70 + Math.random() * 80;
+    const r = Math.random();
+    if (r < 0.3 && !paquete.visible) { const p = puntoAleatorio(); paquete.aparecer(p); cola.push({ t: 'rutina', id: 'paquete', origen: 'mente' }); }
+    else if (r < 0.55 && !lluvia.activa) { lluvia.empezar(45); play('mirar'); say(elegirFrase(['¡Está lloviendo! ☔', 'Uy, se ha puesto a llover…', 'Me encanta el sonido de la lluvia'])); }
+    else if (r < 0.8 && !mariposa.activa) { mariposa.soltar(root.pos.clone()); say('¡Una mariposa! 🦋'); play('sorpresa'); setTimeout(() => { if (mariposa.activa) cola.push({ t: 'irA', x: mariposa.grupo.position.x, z: mariposa.grupo.position.z, correr: true, origen: 'mente' }, { t: 'anim', id: 'reir', origen: 'mente' }); }, 2200); }
+    else { cola.push({ t: 'rutina', id: 'acariciarGata', origen: 'mente' }); }
+  }
+  // premio por tenerla bien cuidada
+  proxCuidado -= dt;
+  if (proxCuidado <= 0) {
+    proxCuidado = 60;
+    const n = mente.n;
+    if (n.sed < 0.65 && n.hambre < 0.65 && n.energia > 0.3) { juego.darEstrellas(3, 'cuidado'); juego.darXP(4); }
+  }
+  gata.update(dt, time, root);
+  lluvia.update(dt); mariposa.update(dt, root.pos); paquete.update(dt);
+  const td = mueblesComprados.tocadiscos;
+  if (td && musicaOn) td.userData.disco.rotation.y += dt * 4;
+  if (bailando && !playing.some(p => p.name === 'bailar' || p.name === 'girar')) play('bailar');
+}
+// mano de piedra, papel o tijera (capa encima de todo)
+function manoLayer(dt, time) {
+  manoW += ((manoPPT ? 1 : 0) - manoW) * (1 - Math.exp(-dt * 10));
+  if (manoW < 0.01) return;
+  const k = manoW, S = SIDE('R');
+  const contar = manoPPT === 'contar';
+  const pump = contar ? Math.abs(Math.sin(time * 6.5)) : 0;
+  arm('R', { down: 0.9 - pump * 0.35, fwd: 1.0, twist: -0.2, bend: 1.0 + pump * 0.3, palm: manoPPT === 'papel' ? -1.5 : -1.2 }, k);
+  if (manoPPT === 'papel') fingers('R', -0.1, k);
+  else if (manoPPT === 'tijera') { finger('R', 'Index', -0.05, k); finger('R', 'Mid', -0.05, k); finger('R', 'Ring', 1.45, k); finger('R', 'Pinky', 1.5, k); rot('R_Index1', 0, S * 0.15, 0, k); rot('R_Mid1', 0, -S * 0.15, 0, k); rot('R_Thumb1', 0, -S * 0.6, 0, k); }
+  else { fingers('R', 1.45, k); rot('R_Thumb1', 0, -S * 0.5, 0, k); }
+  morph('smile', 0.5 * k);
+}
 
 /* ==================== MENÚ DE ANIMACIONES ==================== */
 function buildMenu() {
@@ -1578,7 +1801,7 @@ function buildMenu() {
 }
 const normalizarBusqueda = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function lanzar(id) {
-  usuario('orden');
+  usuario('orden'); juego.evento('anim:' + id, 2);
   if (id === '__pie') { setPose(null); return; }
   // poses que necesitan un mueble: va hasta él
   if (id === 'sentadaSilla' || id === 'tumbada') { cola.length = 0; pasoActual = null; cola.push({ t: 'rutina', id: id === 'tumbada' ? 'dormirCama' : 'sofa' }); return; }
@@ -1600,6 +1823,95 @@ for (const a of ANIMACIONES) {
 { const r = document.createElement('button'); r.textContent = '🧍'; r.title = 'De pie'; r.dataset.act = '__pie'; r.onclick = () => lanzar('__pie'); $('dock').appendChild(r); }
 $('togAuto').onchange = e => { autoMode = e.target.checked; };
 
+/* ==================== INTERFAZ DEL JUEGO ==================== */
+const minis = crearMinijuegos({
+  juego, nombre: () => nombreChica(),
+  empezar() { autoMode = false; cola.length = 0; pasoActual = null; setPose(null); walk.target = null; walk.path = null; cola.push({ t: 'orientar', modo: 'frente' }); $('gameNav').style.display = 'none'; },
+  terminar() { autoMode = $('togAuto').checked; $('gameNav').style.display = 'flex'; nextAuto = 4; },
+  play: id => play(id), decir: t => say(t), manoPPT: m => { manoPPT = m; }, bailando: v => { bailando = v; if (!v) for (const q of playing) if (q.name === 'bailar') q.t = Math.max(q.t, ACTIONS.bailar.dur - 0.4); }
+});
+function abrirSheet(tit, html) { $('sheetTitle').textContent = tit; $('sheetBody').innerHTML = html; $('sheet').hidden = false; }
+$('sheetClose').onclick = () => { $('sheet').hidden = true; };
+$('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').hidden = true; };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+$('btnJugar').onclick = () => {
+  abrirSheet('Jugar con ' + nombreChica(), `<div class="gameCards">
+    <button data-mini="ppt"><span>✊✋✌️</span><b>Piedra, papel o tijera</b><small>Al mejor de cinco. Hasta 25 ⭐</small></button>
+    <button data-mini="simon"><span>🧠</span><b>Simón dice</b><small>Repite sus gestos. 8 ⭐ por ronda</small></button>
+    <button data-mini="ritmo"><span>🎵</span><b>Ritmo</b><small>Flechas al compás mientras baila</small></button></div>`);
+  $('sheetBody').querySelectorAll('[data-mini]').forEach(b => b.onclick = () => { $('sheet').hidden = true; minis[b.dataset.mini](); });
+};
+function pintarTienda(tipo = 'mueble') {
+  const tabs = [['mueble', 'Muebles'], ['accesorio', 'Accesorios'], ['consumible', 'Regalos']];
+  const items = CATALOGO.filter(i => i.tipo === tipo).map(i => {
+    const tiene = juego.tiene(i.id), bloq = juego.s.nivel < i.nivel, puesto = !!juego.s.equipado[i.id];
+    let btn;
+    if (bloq) btn = `<button disabled>🔒 Nivel ${i.nivel + 1}</button>`;
+    else if (i.tipo === 'accesorio' && tiene) btn = `<button data-equip="${i.id}" class="${puesto ? 'on' : ''}">${puesto ? 'Quitar' : 'Ponérselo'}</button>`;
+    else if (tiene && !i.consumible) btn = `<button disabled>✓ En casa</button>`;
+    else btn = `<button data-buy="${i.id}" ${juego.s.estrellas < i.precio ? 'disabled' : ''}>⭐ ${i.precio}</button>`;
+    return `<div class="shopItem"><span class="ico">${i.e}</span><div><b>${esc(i.n)}</b><small>${esc(i.d)}</small></div>${btn}</div>`;
+  }).join('');
+  abrirSheet('Tienda', `<div class="tabs shopTabs">${tabs.map(([v, n]) => `<button class="tab ${v === tipo ? 'on' : ''}" data-st="${v}">${n}</button>`).join('')}</div>
+    <p class="sheetNote">Tienes ⭐ ${juego.s.estrellas}</p><div class="shopList">${items}</div>`);
+  $('sheetBody').querySelectorAll('[data-st]').forEach(b => b.onclick = () => pintarTienda(b.dataset.st));
+  $('sheetBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => comprar(b.dataset.buy, tipo));
+  $('sheetBody').querySelectorAll('[data-equip]').forEach(b => b.onclick = () => {
+    juego.s.equipado[b.dataset.equip] = !juego.s.equipado[b.dataset.equip]; juego.guardar(); equiparAccesorios();
+    if (juego.s.equipado[b.dataset.equip]) { play('sonreir'); say('¿Me queda bien? 😊'); }
+    pintarTienda(tipo);
+  });
+}
+function comprar(id, tipo) {
+  const it = CATALOGO.find(i => i.id === id);
+  if (!juego.comprar(it)) return;
+  usuario('piropo');
+  if (it.tipo === 'mueble') { colocarMueble(id); say(elegirFrase([`¡Me encanta! ${it.e}`, `¡Qué bonito queda! ${it.e}`])); play('aplaudir'); }
+  else if (it.tipo === 'accesorio') { juego.s.equipado[id] = true; juego.guardar(); equiparAccesorios(); say(`¡Gracias! ¿Me queda bien? ${it.e}`); play('timida'); }
+  else if (id === 'comidaGato') { gata.darComida(); juego.evento('gata:comer', 5); say('¡Miso, a comer! 🐟'); }
+  else { $('sheet').hidden = true; cola.length = 0; pasoActual = null; cola.push({ t: 'rutina', id }); }
+  if (!$('sheet').hidden) pintarTienda(tipo);
+}
+$('btnTienda').onclick = () => pintarTienda();
+function pintarMisiones() {
+  const ms = juego.misionesActivas().map(m => `<div class="misItem ${m.hecha ? 'done' : ''}"><div><b>${esc(m.txt)}</b><i><b style="width:${Math.round(m.prog / m.n * 100)}%"></b></i></div><span>${m.hecha ? '✓' : `⭐ ${m.p}`}</span></div>`).join('');
+  const ls = juego.logros().map(l => `<div class="logro ${l.hecho ? 'done' : ''}"><b>${l.hecho ? '🏆' : '🔒'} ${esc(l.txt)}</b><small>${esc(l.desc)} · ${l.prog}/${l.n}</small></div>`).join('');
+  abrirSheet('Misiones de hoy', `<div class="misList">${ms}</div><p class="sheetNote">Cuando completes las tres, llegan misiones nuevas.</p><h3>Logros</h3><div class="logros">${ls}</div>`);
+  $('misDot').hidden = true;
+}
+$('btnMisiones').onclick = pintarMisiones;
+
+// avisos visuales
+function flotar(txt, x, y) {
+  const d = document.createElement('div'); d.className = 'floatTxt'; d.textContent = txt;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; $('fxLayer').appendChild(d); setTimeout(() => d.remove(), 1400);
+}
+function confeti(n = 60) {
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'conf';
+    c.style.left = (Math.random() * 100) + 'vw'; c.style.background = ['#ff8fa3', '#f2b84b', '#7cc4ff', '#8fd18f', '#b39cff'][i % 5];
+    c.style.animationDelay = (Math.random() * 0.4) + 's'; c.style.animationDuration = (1.6 + Math.random()) + 's';
+    $('fxLayer').appendChild(c); setTimeout(() => c.remove(), 3200);
+  }
+}
+function banner(html, ms = 2600) { const b = $('banner'); b.innerHTML = html; b.hidden = false; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); clearTimeout(banner.t); banner.t = setTimeout(() => { b.hidden = true; }, ms); }
+function pintarHUDJuego() {
+  $('gStars').textContent = juego.s.estrellas;
+  $('gLevel').textContent = `Nv ${juego.s.nivel + 1} · ${juego.nombreNivel}`;
+  $('gXp').style.width = Math.round(juego.s.xp / juego.xpNivel * 100) + '%';
+}
+juego.on((tipo, d) => {
+  if (tipo === 'estrellas' && d.n > 0) { const r = $('hudStars').getBoundingClientRect(); flotar(`+${d.n} ⭐`, r.left + 10, r.bottom + 4); }
+  if (tipo === 'mision') { banner(`<small>Misión completada</small><b>${esc(d.txt)}</b><span>+${d.p} ⭐</span>`); confeti(40); $('misDot').hidden = false; play('aplaudir'); }
+  if (tipo === 'logro') { setTimeout(() => banner(`<small>Logro desbloqueado 🏆</small><b>${esc(d.txt)}</b><span>+${d.p} ⭐</span>`), 1200); }
+  if (tipo === 'nivel') { setTimeout(() => { banner(`<small>¡Subís de nivel de amistad!</small><b>${esc(d.nombre)}</b><span>Nivel ${d.nivel + 1}</span>`, 3400); confeti(90); say(`¡Ahora somos ${d.nombre.toLowerCase()}! 💕`); play('saludoDoble'); }, 600); }
+  if (tipo === 'misionesNuevas') { toast('📋 ¡Misiones nuevas!', 3000); $('misDot').hidden = false; }
+  pintarHUDJuego();
+});
+pintarHUDJuego();
+setInterval(() => { $('gClock').textContent = (esNoche ? '🌙 ' : '☀️ ') + horaTexto(juego.s.hora); juego.guardar(); }, 1000);
+
 /* ==================== CEREBRO (IA) Y COLA DE ÓRDENES ==================== */
 const cerebro = new Cerebro();
 cerebro.entrenar((e, l) => { $('chatInput').placeholder = `Entrenando su cerebro… ${Math.round(e / 70 * 100)}%`; })
@@ -1616,11 +1928,20 @@ function screenDir(lado) {   // dirección de pantalla izquierda/derecha en el s
 function empezarPaso(p) {
   p.t0 = simTime;
   switch (p.t) {
-    case 'anim': p.n = 0; play(p.id); p.fin = ACTIONS[p.id].dur - 0.35; break;
+    case 'anim': p.n = 0; play(p.id); p.fin = ACTIONS[p.id].dur - 0.35; if (p.origen !== 'mente') juego.evento('anim:' + p.id, 2); break;
     case 'pose': setPose(p.id); break;
     case 'decir': say(p.texto); play('hablar'); break;
     case 'pensar': think(p.texto); break;
-    case 'rutina': cola.unshift(...rutina(p.id).map(q => ({ ...q, origen: p.origen }))); break;
+    case 'juego': juego.evento(p.ev, 6); break;
+    case 'musica': musicaOn = p.v; break;
+    case 'abrirPaquete': {
+      paquete.abrir();
+      const premio = 15 + Math.floor(Math.random() * 30);
+      juego.darEstrellas(premio, 'paquete');
+      setTimeout(() => say(elegirFrase([`¡Había ${premio} estrellas dentro! ⭐`, `¡Sorpresa! ${premio} estrellas para ti`, `¡Mira! ¡${premio} estrellas!`])), 900);
+      break;
+    }
+    case 'rutina': cola.unshift(...rutina(p.id).map(q => ({ ...q, origen: p.origen }))); if (p.origen !== 'mente') juego.evento('rutina:' + p.id, 8); break;
     case 'orientarH': walk.face = p.h; break;
     case 'nevera': casa.nevera(p.v); break;
     case 'tele': casa.tele(p.v); break;
@@ -1680,7 +2001,8 @@ function pasoTerminado(p, el) {
     case 'pose': return el > 1.0;
     case 'decir': return el > 1.2;
     case 'pensar': return el > 2.2;
-    case 'rutina': case 'tele': case 'luz': case 'coger': case 'soltar': case 'necesidad': return true;
+    case 'rutina': case 'tele': case 'luz': case 'coger': case 'soltar': case 'necesidad': case 'juego': case 'musica': return true;
+    case 'abrirPaquete': return el > 1.2;
     case 'nevera': return el > 0.6;
     case 'orientarH': return walk.face == null || el > 4;
     case 'deslizar': { const f = Math.min(1, el / 0.8); root.pos.lerpVectors(p.from, p.to, sm(f)); return f >= 1; }
@@ -1721,6 +2043,9 @@ function ordenar(texto) {
     const r = mente.nombre ? `¡Eres ${mente.nombre}! ¿Cómo iba a olvidarlo? 😊` : 'Todavía no me has dicho tu nombre… ¿Cómo te llamas?';
     say(r); addChat('aiko', r); play(mente.nombre ? 'senalar' : 'encoger'); return;
   }
+  if (/\b(jug(ar|amos|uemos)|minijuego|echamos una partida)\b/i.test(texto) && !/consola|gata|miso/i.test(texto)) { usuario('charla'); say('¡Sí! ¿A qué jugamos? 🎮'); $('btnJugar').click(); return; }
+  if (/dale de comer a (la gata|miso|el gato)|comida (a|para) miso/i.test(texto)) { usuario('orden'); gata.darComida(); juego.evento('gata:comer', 5); say('¡Miso, a comer! 🐟'); return; }
+  if (/\b(tienda|comprar)\b/i.test(texto)) { say('¡Vamos de compras! 🛍️'); pintarTienda(); return; }
   if (!cerebro.listo) { say('Dame un segundo, estoy despertando… 😴'); return; }
   const { pasos, respuesta: resp0 } = cerebro.entender(texto);
   let respuesta = resp0;
@@ -1732,6 +2057,8 @@ function ordenar(texto) {
   cola.push(...pasos);
   if (respuesta) { respuesta = respuesta.replace(/Aiko/g, nombreChica()); say(respuesta); addChat('aiko', respuesta); }
   if (!pasos.length && !respuesta) play('encoger');
+  if (pasos.length) juego.evento('orden', 3);
+  if (charla) juego.evento('charla', 4);
 }
 window.ordenar = ordenar;
 
@@ -1801,6 +2128,10 @@ renderer.domElement.addEventListener('pointerup', ev => {
   if (!model) return;
   if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 8 || performance.now() - down.t > 450) return;
   setMouse(ev);
+  if (raycaster.intersectObject(gata.grupo, true).length) {
+    usuario('orden'); gata.darComida(); juego.evento('gata:comer', 5);
+    say(elegirFrase(['¡Miso tiene comida! 🐟', '¡Gracias por darle de comer a Miso!'])); cola.length = 0; pasoActual = null; cola.push({ t: 'rutina', id: 'acariciarGata' }); return;
+  }
   const hits = raycaster.intersectObjects(modelMeshes(), false);
   if (hits.length) { onModelClick(hits[0].point); return; }
   if (call.on) return;
@@ -1880,9 +2211,10 @@ function animate() {
     runQueue(dt);
     if (time < talkUntil) talkMouth(time, 1);
 
+    mundoTick(dt, time);
     // vida propia: cuando está libre, decide qué hacer
     mente.tick(dt, actividadActual());
-    if (autoMode && !cola.length && !pasoActual && !walk.target && walk.face == null && simTime - ultimoUsuario > 4) {
+    if (autoMode && !minis.activo && !cola.length && !pasoActual && !walk.target && walk.face == null && simTime - ultimoUsuario > 4) {
       nextAuto -= dt;
       if (nextAuto <= 0 && playing.length === 0) { pensarSiguiente(); nextAuto = 1.2 + Math.random() * 2.5; }
     }
@@ -1894,6 +2226,7 @@ function animate() {
     }
     gazeLayer(dt, time);
     inertiaLayer(dt);
+    manoLayer(dt, time);
     if (dormida) { morph('blinkL', 1); morph('blinkR', 1); rot('Head', 0.35, 0, 0.18); rot('NeckTwist01', 0.15, 0, 0); morph('mouthOpen', 0.12); }
     for (const b of document.querySelectorAll('#dock button, #reactions button, #actions button')) b.classList.toggle('on', playing.some(p => p.name === b.dataset.act) || poseSt.cur === b.dataset.act);
 

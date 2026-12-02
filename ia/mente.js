@@ -122,6 +122,8 @@ export class Mente {
       add('tele', 0.05 + n.aburrimiento * 0.7 + (1 - n.energia) * 0.2, [{ t: 'rutina', id: 'tele' }]);
       add('regar', 0.05 + n.curiosidad * 0.35 + n.aburrimiento * 0.2, [{ t: 'rutina', id: 'regar' }]);
       add('luz', 0.04 + n.curiosidad * 0.15, [{ t: 'rutina', id: 'luz' }]);
+      add('gata', 0.1 + n.social * 0.25 + n.felicidad * 0.1, [{ t: 'rutina', id: 'acariciarGata' }]);
+      if (ctx.tieneMusica) add('musica', 0.1 + n.felicidad * 0.45 + n.aburrimiento * 0.25, [{ t: 'rutina', id: 'musica' }]);
       add('movil', 0.15 + n.aburrimiento * 0.35 + n.social * 0.2, [{ t: 'rutina', id: 'movil' }]);
       add('mensaje', 0.05 + n.social * 0.4, [{ t: 'rutina', id: 'mensaje' }]);
       add('leer', 0.05 + n.curiosidad * 0.3 + (1 - n.energia) * 0.3, [{ t: 'rutina', id: 'leer' }]);

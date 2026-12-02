@@ -17,6 +17,16 @@ ia/
   red.js              Red neuronal (perceptrón multicapa) hecha desde cero
   cerebro.js          Entiende órdenes en español y las convierte en pasos
   mente.js            Vida propia: necesidades, decide qué hacer sola, memoria
+escena/
+  casa.js             Casa sin paredes, muebles y objetos de mano
+  nav.js              Navegación A* para rodear los muebles
+  render.js           Shader de piel y post-procesado por calidad
+  extras.js           Gata Miso, día y noche, sucesos, accesorios, muebles de tienda
+juego/
+  estado.js           Estrellas, amistad, misiones, logros, inventario
+  minijuegos.js       Piedra-papel-tijera, Simón dice, Ritmo
+  tienda.js           Catálogo de la tienda
+JUEGO.md              Documento de diseño del juego
 ```
 
 ## Hablar con Aiko
