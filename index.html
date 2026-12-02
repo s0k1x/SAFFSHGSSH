@@ -1026,12 +1026,19 @@ function walkLayer(dt, time) {
     }
   }
   const align = moving ? clamp01(Math.cos(dh) * 1.3) : 0;
-  walk.speed += ((moving ? vmax * (0.25 + 0.75 * align) : 0) - walk.speed) * (1 - Math.exp(-dt * 4.5));
+  // frena al acercarse al destino (no se pasa de largo ni se mete en los muebles)
+  let vObj = moving ? vmax * (0.25 + 0.75 * align) : 0;
+  if (moving && walk.target && !keys.w) {
+    const dFin = Math.hypot(walk.target.x - root.pos.x, walk.target.z - root.pos.z);
+    vObj = Math.min(vObj, Math.max(0.3, dFin * 2.4));
+  }
+  walk.speed += (vObj - walk.speed) * (1 - Math.exp(-dt * (moving ? 4.5 : 12)));
   walk.w += ((moving || walk.speed > 0.05 ? 1 : 0) - walk.w) * (1 - Math.exp(-dt * 7));
   walk.turn += (dh * 0.6 - walk.turn) * (1 - Math.exp(-dt * 5));
   const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
   {
-    const nx = root.pos.x + fwd.x * walk.speed * dt, nz = root.pos.z + fwd.z * walk.speed * dt;
+    const vMov = moving ? walk.speed : 0;           // parada: sin deslizarse
+    const nx = root.pos.x + fwd.x * vMov * dt, nz = root.pos.z + fwd.z * vMov * dt;
     // siguiendo un camino A* ya va por zonas libres; el bloqueo es para el teclado
     if (walk.target || nav.libre(nx, nz) || !nav.libre(root.pos.x, root.pos.z)) { root.pos.x = nx; root.pos.z = nz; }
     else if (nav.libre(nx, root.pos.z)) root.pos.x = nx;            // desliza a lo largo del mueble
