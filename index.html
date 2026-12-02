@@ -839,7 +839,8 @@ function hairPhysics(dt) {
 const iner = { prev: null, prevVel: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3() };
 function inertiaLayer(dt) {
   if (dt < 1e-4) return;
-  const p = new THREE.Vector3(root.pos.x, model.position.y, root.pos.z);
+  // altura sólo de saltos y botes (no la bajada por sentarse/agacharse: crearía un bucle)
+  const p = new THREE.Vector3(root.pos.x, (root.lift || 0) + (root.bob || 0), root.pos.z);
   if (!iner.prev) { iner.prev = p; return; }
   const vel = p.clone().sub(iner.prev).divideScalar(dt);
   const acc = vel.clone().sub(iner.prevVel).divideScalar(dt);
@@ -863,7 +864,7 @@ function inertiaLayer(dt) {
     rot(side + '_Upperarm', -s.z * 1.6, 0, -SIDE(side) * s.x * 1.2 * SIDE(side));
     rot(side + '_Forearm', 0, -SIDE(side) * Math.abs(s.y) * 1.5, 0);
   }
-  const land = Math.max(0, -s.y) * 2.2;
+  const land = Math.max(0, -s.y) * 2.2 * (1 - poseWeight());
   if (land > 0.005) { leg('L', land, land * 2); leg('R', land, land * 2); rot('Spine02', land * 0.4, 0, 0); }
   // el pecho también nota la inercia horizontal y vertical
   const f = (0.4 + params.bounce) * dt;
@@ -1111,7 +1112,7 @@ const poseArmK = { L: 1, R: 1 };
    Los puntos (landmarks) se miden en reposo respecto a un hueso y siguen al cuerpo. */
 const ikReq = [];
 const LM = {};
-function ik(side, lugar, off = [0, 0, 0], k = 1, polo = null) { if (k > 0.002) ikReq.push({ side, lugar, off, k, polo }); }
+function ik(side, lugar, off = [0, 0, 0], k = 1, polo = null, dedos = null) { if (k > 0.002) ikReq.push({ side, lugar, off, k, polo, dedos }); }
 const _v3a = new THREE.Vector3(), _v3b = new THREE.Vector3(), _q3a = new THREE.Quaternion(), _q3b = new THREE.Quaternion();
 function setupLandmarks() {
   model.updateMatrixWorld(true);
@@ -1181,6 +1182,11 @@ function solveIK() {
     const e1 = fo.getWorldPosition(new THREE.Vector3());
     const pMano = ha.getWorldPosition(new THREE.Vector3()).lerp(mid.getWorldPosition(new THREE.Vector3()), 0.6);
     girarHueso(fo, pMano, s.clone().addScaledVector(dir, d), r.k);
+    if (r.dedos) {   // hacia dónde apuntan los dedos (ejes del personaje)
+      const dW = new THREE.Vector3(r.dedos[0], r.dedos[1], r.dedos[2]).normalize().applyAxisAngle(_v3a.set(0, 1, 0), root.heading);
+      const hp = ha.getWorldPosition(new THREE.Vector3());
+      girarHueso(ha, mid.getWorldPosition(new THREE.Vector3()), hp.clone().add(dW), r.k);
+    }
     r.err = mid.getWorldPosition(new THREE.Vector3()).lerp(ha.getWorldPosition(new THREE.Vector3()), 0.4).distanceTo(T);
   }
   ikLast = ikReq.map(r => ({ side: r.side, lugar: r.lugar, k: r.k, err: r.err }));
