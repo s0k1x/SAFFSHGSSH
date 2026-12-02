@@ -25,9 +25,16 @@ import sonreir from './sonreir.js';
 import senalar from './senalar.js';
 import agachada from './agachada.js';
 import sentada from './sentada.js';
+import alcanzar from './alcanzar.js';
+import beber from './beber.js';
+import comer from './comer.js';
+import regar from './regar.js';
+import sentadaSilla from './sentadaSilla.js';
+import tumbada from './tumbada.js';
 
 export const ANIMACIONES = [
-  saludar, asentir, negar, reir, pensar, encoger, estirar, guino, sorpresa, hablar, bailar, mirar, aplaudir, corazon, paz, saltar, girar, bostezar, timida, enfadada, triste, sonreir, senalar, agachada, sentada
+  saludar, asentir, negar, reir, pensar, encoger, estirar, guino, sorpresa, hablar, bailar, mirar, aplaudir, corazon, paz, saltar, girar, bostezar, timida, enfadada, triste, sonreir, senalar, agachada, sentada,
+  alcanzar, beber, comer, regar, sentadaSilla, tumbada
 ];
 
-export const CATEGORIAS = ['Gestos', 'Emociones', 'Baile', 'Movimiento', 'Poses'];
+export const CATEGORIAS = ['Gestos', 'Emociones', 'Baile', 'Movimiento', 'Casa', 'Poses'];

@@ -40,6 +40,18 @@ const INTENCIONES = {
   agachada: ['agachate', 'agáchate', 'ponte en cuclillas', 'baja', 'agacharse', 'flexiona las piernas', 'acuclillate', 'en cuclillas'],
   sentada:  ['sientate', 'siéntate', 'sientate en el suelo', 'toma asiento', 'sentarse', 'descansa sentada', 'sentada'],
   levantar: ['levantate', 'ponte de pie', 'de pie', 'arriba', 'incorporate', 'levantarse', 'ponte recta', 'quedate de pie'],
+  // ---------- casa ----------
+  r_beber:   ['bebe agua', 've a por agua', 'tienes sed', 'bebe algo', 'toma agua', 'trae agua', 've a beber', 'hidratate', 'coge una botella'],
+  r_comer:   ['come algo', 've a comer', 'tienes hambre', 'come una manzana', 'merienda', 'cena', 'desayuna', 'pica algo', 'come'],
+  r_cama:    ['vete a la cama', 'tumbate en la cama', 'acuestate', 'a dormir', 'vete a dormir', 'duerme', 'echate una siesta', 'tumbate', 'a la cama'],
+  r_sofa:    ['sientate en el sofa', 've al sofa', 'descansa en el sofa', 'tirate en el sofa', 'sofa'],
+  r_tele:    ['mira la tele', 'enciende la tele', 'pon la tele', 've la tele', 'ver la television', 'tele'],
+  r_teleOff: ['apaga la tele', 'quita la tele', 'apaga la television'],
+  r_regar:   ['riega la planta', 'riega las plantas', 'echa agua a las plantas', 'cuida las plantas', 'regar'],
+  r_luz:     ['enciende la luz', 'apaga la luz', 'enciende la lampara', 'apaga la lampara', 'luz'],
+  r_cocina:  ['ve a la cocina', 'vete a la cocina', 'a la cocina', 'cocina'],
+  r_dormitorio: ['ve al dormitorio', 'vete al cuarto', 've a tu habitacion', 'al dormitorio', 'habitacion'],
+  r_salon:   ['ve al salon', 'vete al salon', 'al salon', 'salon', 've a la sala'],
   // ---------- moverse ----------
   caminar:  ['camina', 'anda', 'muevete', 'da unos pasos', 'camina hacia delante', 'avanza', 've a la derecha', 've a la izquierda',
              'camina hacia atras', 'retrocede', 'da tres pasos', 'muevete a la izquierda', 'muevete a la derecha', 'pasea', 'da un paseo'],
@@ -217,6 +229,9 @@ export class Cerebro {
     const charla = r => ({ pasos: [], charla: true, respuesta: elegir(RESPUESTAS[r]) });
     switch (id) {
       case 'agachada': case 'sentada': return { pasos: [{ t: 'pose', id }] };
+      case 'r_beber': case 'r_comer': case 'r_cama': case 'r_sofa': case 'r_tele': case 'r_teleOff': case 'r_regar':
+      case 'r_luz': case 'r_cocina': case 'r_dormitorio': case 'r_salon':
+        return { pasos: [{ t: 'rutina', id: { r_cama: 'dormirCama' }[id] || id.slice(2) }] };
       case 'levantar': return { pasos: [{ t: 'pose', id: null }] };
       case 'caminar': case 'correr':
         return { pasos: [{ t: 'caminar', dir: dir || 'delante', dist: pasosN ? pasosN * 0.55 : (id === 'correr' ? 4 : 1.6), correr: id === 'correr' || rapido }] };

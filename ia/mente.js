@@ -15,7 +15,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 
 export class Mente {
   constructor() {
-    this.n = { energia: 0.85, aburrimiento: 0.25, social: 0.35, felicidad: 0.7, curiosidad: 0.5 };
+    this.n = { sed: 0.3, hambre: 0.2, energia: 0.85, aburrimiento: 0.25, social: 0.35, felicidad: 0.7, curiosidad: 0.5 };
     this.actividad = 'quieta';
     this.ultima = '';
     this.recientes = [];          // conductas recientes (para no repetirse)
@@ -56,18 +56,20 @@ export class Mente {
     this.inactivoUsuario += dt;
     const n = this.n;
     const efectos = {
-      quieta:  { energia: -0.002, aburrimiento: 0.018, felicidad: -0.002 },
-      gesto:   { energia: -0.004, aburrimiento: -0.02 },
-      caminar: { energia: -0.008, aburrimiento: -0.03, curiosidad: -0.02 },
-      correr:  { energia: -0.03,  aburrimiento: -0.04 },
-      baile:   { energia: -0.025, aburrimiento: -0.05, felicidad: 0.02 },
-      sentada: { energia: 0.025,  aburrimiento: 0.012 },
+      quieta:  { energia: -0.0015, aburrimiento: 0.015, felicidad: -0.002 },
+      gesto:   { energia: -0.002, aburrimiento: -0.02 },
+      caminar: { energia: -0.004, aburrimiento: -0.03, curiosidad: -0.02, sed: 0.002 },
+      correr:  { energia: -0.012, aburrimiento: -0.04, sed: 0.006 },
+      baile:   { energia: -0.01,  aburrimiento: -0.05, felicidad: 0.02, sed: 0.005 },
+      sentada: { energia: 0.02,   aburrimiento: 0.01 },
       agachada:{ energia: -0.004, curiosidad: -0.05 },
       dormida: { energia: 0.07,   aburrimiento: -0.01, social: -0.005 }
     }[actividad] || {};
     for (const k in n) n[k] = clamp01(n[k] + (efectos[k] || 0) * dt);
     n.social = clamp01(n.social + 0.007 * dt * (actividad === 'dormida' ? 0 : 1));
     n.curiosidad = clamp01(n.curiosidad + 0.006 * dt);
+    n.sed = clamp01(n.sed + 0.0045 * dt);
+    n.hambre = clamp01(n.hambre + 0.003 * dt);
     // la felicidad tiende a 0.65, pero baja si la ignoras mucho rato
     n.felicidad += (0.65 - n.felicidad) * 0.01 * dt;
     if (this.inactivoUsuario > 90) n.felicidad = clamp01(n.felicidad - 0.003 * dt);
@@ -78,6 +80,8 @@ export class Mente {
     const n = this.n;
     if (n.energia < 0.2) return '😴 Muy cansada';
     if (n.energia < 0.4) return '🥱 Cansada';
+    if (n.sed > 0.7) return '💧 Tiene sed';
+    if (n.hambre > 0.7) return '🍎 Tiene hambre';
     if (n.aburrimiento > 0.75) return '😒 Aburrida';
     if (n.social > 0.75) return '🥺 Quiere hablar contigo';
     if (n.felicidad > 0.8) return '😄 Muy contenta';
@@ -105,13 +109,21 @@ export class Mente {
       add('mona', 0.15 + n.felicidad * 0.3, [{ t: 'anim', id: elegir(['corazon', 'paz', 'guino', 'timida']) }]);
     } else {
       // --- cansancio
-      add('dormir', n.energia < 0.18 ? 1.6 : n.energia < 0.3 ? 0.7 : -1, [
+      // --- necesidades del cuerpo (usan la casa)
+      add('beber', n.sed > 0.45 ? n.sed * 1.5 : -1, [{ t: 'rutina', id: 'beber' }]);
+      add('comer', n.hambre > 0.5 ? n.hambre * 1.4 : -1, [{ t: 'rutina', id: 'comer' }]);
+      add('cama', n.energia < 0.2 ? 1.8 : n.energia < 0.32 ? 0.9 : -1, [{ t: 'rutina', id: 'dormirCama' }]);
+      add('sofa', (1 - n.energia) * 1.0 - 0.1, [{ t: 'rutina', id: 'sofa' }]);
+      add('tele', 0.05 + n.aburrimiento * 0.7 + (1 - n.energia) * 0.2, [{ t: 'rutina', id: 'tele' }]);
+      add('regar', 0.05 + n.curiosidad * 0.35 + n.aburrimiento * 0.2, [{ t: 'rutina', id: 'regar' }]);
+      add('luz', 0.04 + n.curiosidad * 0.15, [{ t: 'rutina', id: 'luz' }]);
+      add('dormir', -1, [
         { t: 'pensar', texto: 'Estoy agotada… voy a echar una siestecita 😴' },
         { t: 'pose', id: 'sentada' }, { t: 'dormir', s: 10 + Math.random() * 10 },
         { t: 'anim', id: 'bostezar' }, { t: 'pose', id: null }, { t: 'anim', id: 'estirar' },
         { t: 'decir', texto: elegir(['¡Qué bien he dormido!', 'Uy, me he quedado frita 😅', '¿Cuánto he dormido?']) }
       ]);
-      add('descansar', (1 - n.energia) * 1.1 - 0.15, [
+      add('descansar', (1 - n.energia) * 0.6 - 0.25, [
         ir(), { t: 'pensar', texto: elegir(['Me siento un rato', 'Necesito descansar las piernas', 'Uf… un descansito']) },
         { t: 'pose', id: 'sentada' }, { t: 'esperar', s: 7 + Math.random() * 8 }, { t: 'pose', id: null }
       ]);

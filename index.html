@@ -233,6 +233,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { ANIMACIONES, CATEGORIAS } from './animaciones/index.js';
 import { Cerebro } from './ia/cerebro.js';
 import { Mente } from './ia/mente.js';
+import { crearCasa, crearProps } from './escena/casa.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -260,8 +261,8 @@ controls.target.set(0, 1.0, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 0.9;
-controls.maxDistance = 8;
-controls.maxPolarAngle = Math.PI * 0.53;
+controls.maxDistance = 13;
+controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
 controls.rotateSpeed = IS_MOBILE ? 0.7 : 0.9;
 
@@ -342,6 +343,11 @@ const fx = new THREE.Points(fxGeo, new THREE.PointsMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc4d4, opacity: 0.7
 }));
 scene.add(fx);
+
+// la casa (sin paredes) y los objetos que puede coger
+const casa = crearCasa(scene);
+const props = crearProps(scene);
+let enMano = null;
 
 /* ==================== ESTADO ==================== */
 const params = { bust: 1.0, weight: 1.0, hip: 1.0, bounce: 0.65 };
@@ -479,6 +485,7 @@ loader.load('./model.glb', (gltf) => {
   }
 
   scene.add(model);
+  model.rotation.order = 'YXZ';
   setupRig();
   resetSceneCamera();
 
@@ -906,6 +913,7 @@ const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, lastMouse: -10 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 let mousePt = null;
 function gazeLayer(dt, time) {
+  if (POSES.tumbada && poseSt.w.tumbada > 0.5) return;
   rig.bones.Head.getWorldPosition(_v);
   const usingMouse = time - gaze.lastMouse < (IS_MOBILE ? 1.8 : 2.5) && mousePt;
   _v2.copy(usingMouse ? mousePt : camera.position).sub(_v);
@@ -1157,8 +1165,69 @@ function resetSceneCamera() {
   const t = root.pos.clone().add(new THREE.Vector3(0, 0.95, 0));
   controls.target.copy(t);
   const portrait = camera.aspect < 0.8;
-  camera.position.copy(t).add(new THREE.Vector3(0, 0.25, portrait ? 4.6 : 3.0));
+  camera.position.copy(t).add(new THREE.Vector3(0, 0.9, portrait ? 6.2 : 4.4));
   controls.update();
+}
+
+/* ==================== OBJETOS EN LA MANO ==================== */
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3();
+function coger(nombre) { for (const k in props) props[k].visible = false; enMano = nombre; if (props[nombre]) props[nombre].visible = true; }
+function soltar() { if (enMano && props[enMano]) props[enMano].visible = false; enMano = null; }
+function actualizarProp() {
+  if (!enMano) return;
+  const pr = props[enMano], B = rig.bones;
+  B.R_Mid1.getWorldPosition(_pa); B.R_Thumb2.getWorldPosition(_pb);
+  B.R_Index1.getWorldPosition(_pc); B.R_Pinky1.getWorldPosition(_pd);
+  pr.position.copy(_pa).add(_pb).multiplyScalar(0.5);
+  const eje = _pc.sub(_pd).normalize();                 // a lo ancho de la palma = eje del objeto
+  pr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eje);
+  if (enMano === 'manzana') pr.position.lerp(_pa, 0.3);
+}
+
+/* ---------- rutinas en la casa (secuencias de pasos) ---------- */
+function rutina(id) {
+  const O = casa.objetos;
+  const ir = (o, correr) => [{ t: 'irA', x: o.punto.x, z: o.punto.z, correr }, { t: 'orientarH', h: o.mira }];
+  const avisar = (txt, pensado) => mente.inactivoUsuario < 25 ? { t: 'decir', texto: txt } : { t: 'pensar', texto: pensado };
+  switch (id) {
+    case 'beber': return [
+      avisar(elegirFrase(['Espera, voy a por agua 💧', 'Un momento, que tengo sed', 'Ahora vuelvo, voy a beber algo']), 'Tengo sed…'),
+      ...ir(O.nevera), { t: 'nevera', v: true }, { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'botella' },
+      { t: 'nevera', v: false }, { t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'beber', veces: 1 },
+      { t: 'necesidad', k: 'sed', v: 0 }, { t: 'decir', texto: elegirFrase(['¡Ah, qué fresquita! 😌', 'Mucho mejor', '¡Qué rica el agua!']) },
+      ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
+    case 'comer': return [
+      avisar(elegirFrase(['Espera, voy a picar algo 🍎', 'Me ha entrado hambre, ahora vuelvo', 'Voy a la cocina un momento']), 'Tengo hambre…'),
+      ...ir(O.nevera), { t: 'nevera', v: true }, { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'manzana' }, { t: 'nevera', v: false },
+      ...ir(O.silla), { t: 'pose', id: 'sentadaSilla' }, { t: 'anim', id: 'comer', veces: 3 },
+      { t: 'necesidad', k: 'hambre', v: 0 }, { t: 'soltar' }, { t: 'decir', texto: elegirFrase(['Mmm, qué rica 🍎', '¡Llena!', 'Estaba buenísima']) },
+      { t: 'esperar', s: 1.5 }, { t: 'pose', id: null }];
+    case 'dormirCama': return [
+      avisar('Estoy muy cansada… me voy a la cama 😴', 'Me voy a la cama…'),
+      ...ir(O.cama), { t: 'deslizar', x: O.cama.punto.x - 0.3, z: O.cama.punto.z }, { t: 'pose', id: 'tumbada' },
+      { t: 'dormir', s: 14 + Math.random() * 10 }, { t: 'anim', id: 'bostezar', veces: 1 }, { t: 'pose', id: null },
+      { t: 'deslizar', x: O.cama.punto.x, z: O.cama.punto.z }, { t: 'anim', id: 'estirar', veces: 1 },
+      { t: 'decir', texto: elegirFrase(['¡Qué bien he dormido!', 'Buenos días… 🥱', 'Uy, ¿cuánto he dormido?']) }];
+    case 'sofa': return [...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'pensar', texto: elegirFrase(['Qué cómodo es este sofá', 'Un ratito de descanso', 'Ahhh…']) },
+      { t: 'esperar', s: 8 + Math.random() * 8 }, { t: 'pose', id: null }];
+    case 'tele': return [
+      avisar('Voy a ver un poco la tele 📺', 'A ver qué echan en la tele'),
+      ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: true },
+      ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'esperar', s: 5 }, { t: 'anim', id: 'reir', veces: 1 },
+      { t: 'pensar', texto: elegirFrase(['¡Qué gracioso este programa!', 'Me encanta esta serie', 'Jajaja']) }, { t: 'esperar', s: 6 + Math.random() * 6 },
+      { t: 'pose', id: null }, ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
+    case 'teleOff': return [...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
+    case 'regar': return [
+      avisar('Voy a regar las plantas 🌱', 'Las plantas tienen sed'),
+      ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'regadera' },
+      ...ir(O.planta), { t: 'anim', id: 'regar', veces: 1 }, { t: 'decir', texto: 'Ya está, plantita 🌱' },
+      ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
+    case 'luz': return [...ir(O.lampara), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'luz' }];
+    case 'cocina': return ir(O.encimera);
+    case 'dormitorio': return ir(O.cama);
+    case 'salon': return ir(O.sofa);
+    default: return [];
+  }
 }
 
 /* ==================== MENTE (vida propia) ==================== */
@@ -1168,7 +1237,7 @@ const elegirFrase = a => a[(Math.random() * a.length) | 0];
 function usuario(tipo) { mente.usuarioInteractua(tipo); ultimoUsuario = simTime; }
 function actividadActual() {
   if (dormida) return 'dormida';
-  if (poseSt.cur === 'sentada') return 'sentada';
+  if (poseSt.cur === 'sentada' || poseSt.cur === 'sentadaSilla' || poseSt.cur === 'tumbada') return 'sentada';
   if (poseSt.cur === 'agachada') return 'agachada';
   if (walk.w > 0.3) return walk.run > 0.5 ? 'correr' : 'caminar';
   if (playing.some(p => ['bailar', 'girar', 'saltar'].includes(p.name))) return 'baile';
@@ -1176,6 +1245,7 @@ function actividadActual() {
   return 'quieta';
 }
 function puntoAleatorio() {
+  return casa.puntoLibre();
   for (let i = 0; i < 12; i++) {
     const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 2.6;
     const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -1188,7 +1258,7 @@ function pensarSiguiente() {
   const plan = mente.decidir({ enLlamada: call.on, puntoAleatorio, lejosDeCamara: c.distanceTo(root.pos) > 4.5 });
   cola.push(...plan.pasos);
 }
-const NOMBRES_NEC = { energia: '⚡ Energía', aburrimiento: '😒 Aburrimiento', social: '💬 Ganas de hablar', felicidad: '😊 Felicidad', curiosidad: '🧐 Curiosidad' };
+const NOMBRES_NEC = { sed: '💧 Sed', hambre: '🍎 Hambre', energia: '⚡ Energía', aburrimiento: '😒 Aburrimiento', social: '💬 Ganas de hablar', felicidad: '😊 Felicidad', curiosidad: '🧐 Curiosidad' };
 $('mindBars').innerHTML = Object.keys(NOMBRES_NEC).map(k => `<div class="b"><span>${NOMBRES_NEC[k]}</span><i><b id="nb_${k}"></b></i></div>`).join('');
 const ACT_TXT = { quieta: 'Está tranquila', gesto: 'Haciendo un gesto', caminar: 'Paseando', correr: 'Corriendo', baile: 'Bailando',
   sentada: 'Sentada descansando', agachada: 'Agachada mirando algo', dormida: 'Durmiendo 💤' };
@@ -1261,6 +1331,15 @@ function empezarPaso(p) {
     case 'pose': setPose(p.id); break;
     case 'decir': say(p.texto); play('hablar'); break;
     case 'pensar': think(p.texto); break;
+    case 'rutina': cola.unshift(...rutina(p.id).map(q => ({ ...q, origen: p.origen }))); break;
+    case 'orientarH': walk.face = p.h; break;
+    case 'nevera': casa.nevera(p.v); break;
+    case 'tele': casa.tele(p.v); break;
+    case 'luz': casa.lamparaOn(!casa.objetos.lampara.on); break;
+    case 'coger': coger(p.p); break;
+    case 'soltar': soltar(); break;
+    case 'necesidad': mente.n[p.k] = p.v; break;
+    case 'deslizar': p.from = root.pos.clone(); p.to = new THREE.Vector3(p.x, 0, p.z); break;
     case 'esperar': break;
     case 'dormir': dormida = true; think('Zzz… 💤'); break;
     case 'irA': {
@@ -1309,6 +1388,10 @@ function pasoTerminado(p, el) {
     case 'pose': return el > 1.0;
     case 'decir': return el > 1.2;
     case 'pensar': return el > 2.2;
+    case 'rutina': case 'tele': case 'luz': case 'coger': case 'soltar': case 'necesidad': return true;
+    case 'nevera': return el > 0.6;
+    case 'orientarH': return walk.face == null || el > 4;
+    case 'deslizar': { const f = Math.min(1, el / 0.8); root.pos.lerpVectors(p.from, p.to, sm(f)); return f >= 1; }
     case 'esperar': return el > p.s;
     case 'dormir':
       if (!dormida) return true;
@@ -1352,7 +1435,7 @@ function ordenar(texto) {
   usuario(/guapa|quiero|preciosa|mona|bonita|mejor/.test(normalizarBusqueda(texto)) ? 'piropo' : charla ? 'charla' : 'orden');
   if (respuesta && mente.nombre && Math.random() < 0.35 && /^¡(Hola|Vale|Claro|Hecho)/.test(respuesta)) respuesta = respuesta.replace(/!/, ', ' + mente.nombre + '!');
   if (pasos.some(p => p.t === 'parar')) { cola.length = 0; pasoActual = null; }
-  else if (pasos.length) { cola.length = 0; if (pasoActual && pasoActual.t === 'orientar') walk.face = null; pasoActual = null; walk.target = null; marker.visible = false; }
+  else if (pasos.length) { soltar(); casa.nevera(false); cola.length = 0; if (pasoActual && pasoActual.t === 'orientar') walk.face = null; pasoActual = null; walk.target = null; marker.visible = false; }
   cola.push(...pasos);
   if (respuesta) { say(respuesta); addChat('aiko', respuesta); }
   if (!pasos.length && !respuesta) play('encoger');
@@ -1445,7 +1528,11 @@ function onModelClick(point) {
   const now = performance.now();
   const rapid = now - lastTouch < 600; lastTouch = now;
   usuario('toque');
-  if (dormida) { dormida = false; setPose(null); cola.length = 0; pasoActual = null; play('sorpresa'); say(elegirFrase(['¡Ah! ¡Me has despertado! 😳', '¿Eh? ¿Qué pasa? 😴', '¡Estaba soñando!'])); return; }
+  if (dormida) {
+    const enCama = poseSt.cur === 'tumbada';
+    dormida = false; setPose(null); cola.length = 0; pasoActual = null; play('sorpresa');
+    if (enCama) cola.push({ t: 'esperar', s: 0.8 }, { t: 'deslizar', x: casa.objetos.cama.punto.x, z: casa.objetos.cama.punto.z });
+    say(elegirFrase(['¡Ah! ¡Me has despertado! 😳', '¿Eh? ¿Qué pasa? 😴', '¡Estaba soñando!'])); return; }
   if (ly > 1.1 && ly < 1.38) {
     if (Math.abs(lx) < 0.03) {
       kickBreast('L', new THREE.Vector3(-0.3, 0.5, 0.2));
@@ -1523,13 +1610,16 @@ function animate() {
     // pies en el suelo: baja la raíz lo que se acorta la pierna más estirada
     const drop = (THIGH + CALF) - Math.max(legHeight('L'), legHeight('R'));
     const h = root.heading + root.spin;
+    const lie = POSES.tumbada ? sm(poseSt.w.tumbada || 0) : 0;
     model.position.set(
       root.pos.x + root.sway * Math.cos(h),
-      root.y - drop + root.bob + root.lift,
+      root.y - drop + root.bob + root.lift + lie * (casa.objetos.cama.alto + 0.1),
       root.pos.z - root.sway * Math.sin(h)
     );
-    model.rotation.y = h;
+    model.rotation.set(-Math.PI / 2 * lie, h, 0);
     hairPhysics(dt);
+    casa.update(dt, time);
+    actualizarProp();
     blob.position.set(root.pos.x, 0.004, root.pos.z);
     const bs = 1 - Math.min(0.5, root.lift * 1.5);
     blob.scale.set(bs, bs, bs); blob.material.opacity = bs;
