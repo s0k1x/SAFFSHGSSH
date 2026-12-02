@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor 3D</title>
+<style>
+  :root { --bg:#15171c; --panel:#1f232b; --borde:#333a46; --texto:#e6e9ef; --suave:#9aa3b2; --acento:#4f8cff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--texto); font:14px system-ui, sans-serif; overflow:hidden; }
+  #lienzo { position:fixed; inset:0; }
+  #panel { position:fixed; top:16px; left:16px; width:min(320px, calc(100vw - 32px)); background:var(--panel);
+           border:1px solid var(--borde); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; z-index:2; }
+  h1 { font-size:15px; margin:0; }
+  label { display:flex; flex-direction:column; gap:4px; color:var(--suave); font-size:12px; }
+  select, button, input[type=range] { width:100%; }
+  select, button { background:#14171d; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:7px 8px; font:inherit; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--acento); }
+  .fila { display:flex; gap:8px; }
+  .fila > * { flex:1; }
+  #estado { font-size:12px; color:var(--suave); min-height:1.2em; word-break:break-word; }
+  .oculto { display:none !important; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="panel">
+  <h1>Visor 3D</h1>
+  <label>Modelo 3D
+    <select id="selModelo"></select>
+  </label>
+  <label>Animación (carpeta «animaciones»)
+    <select id="selAnim"></select>
+  </label>
+  <label id="lblClip" class="oculto">Clip
+    <select id="selClip"></select>
+  </label>
+  <label>Velocidad: <span id="txtVel">1.0×</span>
+    <input id="rngVel" type="range" min="0" max="3" step="0.1" value="1">
+  </label>
+  <div class="fila">
+    <button id="btnPausa">Pausa</button>
+    <button id="btnRefrescar">Volver a detectar</button>
+  </div>
+  <div id="estado"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+const $ = (id) => document.getElementById(id);
+const estado = (t) => { $('estado').textContent = t; };
+
+// ---------- Escena ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const escena = new THREE.Scene();
+escena.background = new THREE.Color(0x15171c);
+const camara = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+camara.position.set(2.5, 1.8, 3.5);
+const controles = new OrbitControls(camara, renderer.domElement);
+controles.target.set(0, 1, 0);
+controles.enableDamping = true;
+
+escena.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.6));
+const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+sol.position.set(3, 6, 4);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
+escena.add(sol);
+const suelo = new THREE.Mesh(new THREE.CircleGeometry(4, 64), new THREE.MeshStandardMaterial({ color: 0x23272f }));
+suelo.rotation.x = -Math.PI / 2;
+suelo.receiveShadow = true;
+escena.add(suelo);
+escena.add(new THREE.GridHelper(8, 16, 0x3a4150, 0x2a2f38));
+
+const pivote = new THREE.Group();
+escena.add(pivote);
+
+function redimensionar() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camara.aspect = innerWidth / innerHeight;
+  camara.updateProjectionMatrix();
+}
+addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------- Carga ----------
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+const fbxLoader = new FBXLoader();
+const objLoader = new OBJLoader();
+
+const url = (rel) => '/' + rel.split('/').map(encodeURIComponent).join('/');
+const ext = (rel) => rel.slice(rel.lastIndexOf('.') + 1).toLowerCase();
+const nombreCorto = (rel) => rel.split('/').pop();
+
+async function cargar(rel) {
+  const u = url(rel);
+  switch (ext(rel)) {
+    case 'glb': case 'gltf': { const g = await gltfLoader.loadAsync(u); return { objeto: g.scene, animaciones: g.animations || [] }; }
+    case 'fbx': { const o = await fbxLoader.loadAsync(u); return { objeto: o, animaciones: o.animations || [] }; }
+    case 'obj': { const o = await objLoader.loadAsync(u); return { objeto: o, animaciones: [] }; }
+    default: throw new Error('Formato no soportado: ' + rel);
+  }
+}
+
+// ---------- Retargeting por nombre de hueso ----------
+function normalizar(n) {
+  n = String(n).toLowerCase();
+  const i = n.lastIndexOf('mixamorig');
+  if (i >= 0) n = n.slice(i + 9).replace(/^\d*/, '');
+  else if (n.includes(':')) n = n.split(':').pop();
+  return n.replace(/[^a-z0-9]/g, '');
+}
+
+let modelo = null; // { rel, objeto, mapa, cadera, clipsPropios }
+
+function prepararModelo(rel, objeto, clipsPropios) {
+  const mapa = new Map();
+  let cadera = null;
+  objeto.traverse((o) => {
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    if (!o.name) return;
+    const k = normalizar(o.name);
+    if (!mapa.has(k) || (o.isBone && !mapa.get(k).isBone)) mapa.set(k, o);
+  });
+  cadera = mapa.get('hips') || mapa.get('pelvis') || null;
+  if (!cadera) objeto.traverse((o) => { if (!cadera && o.isBone && !(o.parent && o.parent.isBone)) cadera = o; });
+  return { rel, objeto, mapa, cadera, restCadera: cadera ? cadera.position.clone() : null, clipsPropios };
+}
+
+function adaptarClip(clip) {
+  const pistas = [];
+  for (const p of clip.tracks) {
+    const i = p.name.lastIndexOf('.');
+    const nodoNombre = p.name.slice(0, i);
+    const prop = p.name.slice(i + 1);
+    if (prop !== 'quaternion' && prop !== 'position') continue;
+    const nodo = modelo.mapa.get(normalizar(nodoNombre));
+    if (!nodo) continue;
+    const nueva = p.clone();
+    if (prop === 'position') {
+      if (nodo !== modelo.cadera) continue;
+      const v0 = new THREE.Vector3().fromArray(nueva.values, 0).length();
+      const ref = modelo.restCadera ? modelo.restCadera.length() : 0;
+      const f = v0 > 1e-6 && ref > 1e-6 ? ref / v0 : 1;
+      if (f !== 1) for (let k = 0; k < nueva.values.length; k++) nueva.values[k] *= f;
+    }
+    nueva.name = nodo.uuid + '.' + prop;
+    pistas.push(nueva);
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, pistas);
+}
+
+// ---------- Reproducción ----------
+let mixer = null;
+let accion = null;
+let pausado = false;
+const cacheAnim = new Map();
+let clipsActuales = [];
+
+function poseBase() {
+  if (mixer) mixer.stopAllAction();
+  accion = null;
+  modelo?.objeto.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+}
+
+function reproducir(clip) {
+  if (!modelo) return;
+  poseBase();
+  accion = mixer.clipAction(clip);
+  accion.reset().setLoop(THREE.LoopRepeat).play();
+  accion.paused = pausado;
+  accion.timeScale = parseFloat($('rngVel').value);
+}
+
+function mostrarClips(clips) {
+  clipsActuales = clips;
+  const sel = $('selClip');
+  sel.innerHTML = '';
+  clips.forEach((c, i) => sel.add(new Option(c.name || `Clip ${i + 1}`, i)));
+  $('lblClip').classList.toggle('oculto', clips.length < 2);
+}
+
+async function aplicarAnimacion() {
+  const v = $('selAnim').value;
+  if (!modelo) return;
+  if (!v) { mostrarClips([]); poseBase(); estado(`Modelo: ${nombreCorto(modelo.rel)}`); return; }
+  try {
+    let clips;
+    if (v.startsWith('m:')) {
+      clips = [modelo.clipsPropios[+v.slice(2)]];
+    } else {
+      const rel = v.slice(2);
+      estado(`Cargando animación ${nombreCorto(rel)}…`);
+      if (!cacheAnim.has(rel)) cacheAnim.set(rel, (await cargar(rel)).animaciones);
+      if ($('selAnim').value !== v) return;
+      const originales = cacheAnim.get(rel);
+      if (!originales.length) { estado(`${nombreCorto(rel)} no contiene animaciones.`); poseBase(); return; }
+      clips = originales.map(adaptarClip).filter((c) => c.tracks.length);
+      if (!clips.length) { estado(`Los huesos de ${nombreCorto(rel)} no coinciden con este modelo.`); poseBase(); return; }
+    }
+    mostrarClips(clips);
+    reproducir(clips[0]);
+    estado(`Reproduciendo: ${clips[0].name || 'clip'}`);
+  } catch (e) {
+    console.error(e);
+    estado('Error cargando la animación: ' + e.message);
+  }
+}
+
+async function aplicarModelo() {
+  const rel = $('selModelo').value;
+  poseBase();
+  pivote.clear();
+  mixer = null; modelo = null;
+  if (!rel) { estado('No hay modelo seleccionado.'); return; }
+  estado(`Cargando modelo ${nombreCorto(rel)}…`);
+  try {
+    const { objeto, animaciones } = await cargar(rel);
+    if ($('selModelo').value !== rel) return;
+    objeto.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(objeto);
+    const tam = caja.getSize(new THREE.Vector3());
+    const centro = caja.getCenter(new THREE.Vector3());
+    const envoltura = new THREE.Group();
+    objeto.position.sub(new THREE.Vector3(centro.x, caja.min.y, centro.z));
+    envoltura.add(objeto);
+    envoltura.scale.setScalar(2 / (Math.max(tam.x, tam.y, tam.z) || 1));
+    pivote.add(envoltura);
+
+    modelo = prepararModelo(rel, objeto, animaciones);
+    mixer = new THREE.AnimationMixer(objeto);
+    controles.target.set(0, 1, 0);
+    camara.position.set(2.5, 1.8, 3.5);
+
+    llenarMenuAnimaciones();
+    estado(`Modelo: ${nombreCorto(rel)}`);
+    await aplicarAnimacion();
+  } catch (e) {
+    console.error(e);
+    estado('Error cargando el modelo: ' + e.message);
+  }
+}
+
+// ---------- Menús ----------
+let lista = { modelos: [], animaciones: [] };
+
+function llenarMenuAnimaciones() {
+  const sel = $('selAnim');
+  const anterior = sel.value;
+  sel.innerHTML = '';
+  sel.add(new Option('— Ninguna (pose base) —', ''));
+  if (lista.animaciones.length) {
+    const g = document.createElement('optgroup');
+    g.label = 'Carpeta animaciones';
+    lista.animaciones.forEach((rel) => g.appendChild(new Option(nombreCorto(rel), 'a:' + rel)));
+    sel.appendChild(g);
+  }
+  if (modelo?.clipsPropios.length) {
+    const g = document.createElement('optgroup');
+    g.label = 'Incluidas en el modelo';
+    modelo.clipsPropios.forEach((c, i) => g.appendChild(new Option(c.name || `Clip ${i + 1}`, 'm:' + i)));
+    sel.appendChild(g);
+  }
+  if ([...sel.options].some((o) => o.value === anterior)) sel.value = anterior;
+}
+
+async function detectar() {
+  estado('Detectando modelos y animaciones…');
+  try {
+    const r = await fetch('/api/lista', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    lista = await r.json();
+  } catch (e) {
+    estado('No se pudo obtener la lista. Abre el visor con: python3 visor3d/servidor.py');
+    return;
+  }
+  const sel = $('selModelo');
+  const anterior = sel.value;
+  sel.innerHTML = '';
+  if (!lista.modelos.length) sel.add(new Option('(no se encontraron modelos)', ''));
+  lista.modelos.forEach((rel) => sel.add(new Option(rel, rel)));
+  if (lista.modelos.includes(anterior)) sel.value = anterior;
+  cacheAnim.clear();
+  llenarMenuAnimaciones();
+  if (sel.value !== modelo?.rel) await aplicarModelo();
+  else estado(`${lista.modelos.length} modelo(s), ${lista.animaciones.length} animación(es) detectadas.`);
+}
+
+$('selModelo').addEventListener('change', aplicarModelo);
+$('selAnim').addEventListener('change', aplicarAnimacion);
+$('selClip').addEventListener('change', () => {
+  const c = clipsActuales[+$('selClip').value];
+  if (c) { reproducir(c); estado(`Reproduciendo: ${c.name || 'clip'}`); }
+});
+$('rngVel').addEventListener('input', () => {
+  const v = parseFloat($('rngVel').value);
+  $('txtVel').textContent = v.toFixed(1) + '×';
+  if (accion) accion.timeScale = v;
+});
+$('btnPausa').addEventListener('click', () => {
+  pausado = !pausado;
+  if (accion) accion.paused = pausado;
+  $('btnPausa').textContent = pausado ? 'Reanudar' : 'Pausa';
+});
+$('btnRefrescar').addEventListener('click', detectar);
+
+// ---------- Bucle ----------
+const reloj = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = reloj.getDelta();
+  if (mixer) mixer.update(dt);
+  controles.update();
+  renderer.render(escena, camara);
+});
+
+detectar();
+</script>
+</body>
+</html>
