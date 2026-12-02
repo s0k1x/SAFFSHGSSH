@@ -36,6 +36,18 @@ const INTENCIONES = {
   triste:   ['ponte triste', 'pon cara triste', 'haz que estas triste', 'llora', 'entristecete', 'estas triste', 'deprimida'],
   sonreir:  ['sonrie', 'sonríe', 'haz una sonrisa', 'sonrisa', 'pon cara feliz', 'ponte contenta', 'alegrate'],
   senalar:  ['señalame', 'señala', 'apuntame con el dedo', 'señala a la camara', 'tu', 'señalar'],
+  pulgar:   ['pulgar arriba', 'levanta el pulgar', 'dame un like', 'muy bien con el dedo', 'like'],
+  ok:       ['haz ok', 'gesto de ok', 'haz el ok con la mano', 'todo ok'],
+  cruzarBrazos: ['cruza los brazos', 'cruzate de brazos', 'brazos cruzados'],
+  senalarArriba: ['señala arriba', 'señala hacia arriba', 'apunta al cielo', 'mira arriba y señala'],
+  saludoDoble: ['saluda con las dos manos', 'saluda con ambas manos', 'saludo doble'],
+  taparOjos: ['tapate los ojos', 'cucu', 'juega al cucu', 'no mires', 'tapa los ojos'],
+  chocar:   ['choca esos cinco', 'chocala', 'choca la mano', 'dame cinco', 'high five'],
+  risaTapada: ['rie tapandote la boca', 'risita', 'rie con timidez', 'tapate la boca'],
+  confusa:  ['pon cara de confusion', 'que no entiendes', 'rascate la cabeza', 'confundida', 'que', 'eh'],
+  puchero:  ['haz un puchero', 'pon morritos de pena', 'puchero', 'pon carita de pena'],
+  sacudirManos: ['sacude las manos', 'agita las manos', 'sacudete las manos'],
+  peinarse: ['peinate', 'arreglate el pelo', 'tocate el pelo', 'peinarse', 'colocate el pelo'],
   // ---------- poses ----------
   agachada: ['agachate', 'agáchate', 'ponte en cuclillas', 'baja', 'agacharse', 'flexiona las piernas', 'acuclillate', 'en cuclillas'],
   sentada:  ['sientate', 'siéntate', 'sientate en el suelo', 'toma asiento', 'sentarse', 'descansa sentada', 'sentada'],
@@ -49,6 +61,15 @@ const INTENCIONES = {
   r_teleOff: ['apaga la tele', 'quita la tele', 'apaga la television'],
   r_regar:   ['riega la planta', 'riega las plantas', 'echa agua a las plantas', 'cuida las plantas', 'regar'],
   r_luz:     ['enciende la luz', 'apaga la luz', 'enciende la lampara', 'apaga la lampara', 'luz'],
+  r_leer:    ['lee un libro', 'ponte a leer', 'lee', 'leer', 'coge un libro'],
+  r_cafe:    ['tomate un cafe', 'hazte un cafe', 'cafe', 'bebe cafe', 'un cafecito'],
+  r_cocinar: ['cocina algo', 'ponte a cocinar', 'cocina', 'haz la cena', 'prepara la comida'],
+  r_fregar:  ['friega los platos', 'lava los platos', 'friega', 'fregar'],
+  r_barrer:  ['barre', 'barre el suelo', 'limpia el suelo', 'coge la escoba', 'limpia la casa'],
+  r_consola: ['juega a la consola', 'echa una partida', 'juega a videojuegos', 'videojuegos', 'consola'],
+  r_movil:   ['mira el movil', 'coge el movil', 'movil', 'mira tu telefono'],
+  r_mensaje: ['escribe un mensaje', 'manda un mensaje', 'envia un whatsapp', 'escribe en el movil'],
+  r_selfie:  ['hazte un selfie', 'selfie', 'hazte una foto', 'sacate una foto'],
   r_cocina:  ['ve a la cocina', 'vete a la cocina', 'a la cocina', 'cocina'],
   r_dormitorio: ['ve al dormitorio', 'vete al cuarto', 've a tu habitacion', 'al dormitorio', 'habitacion'],
   r_salon:   ['ve al salon', 'vete al salon', 'al salon', 'salon', 've a la sala'],
@@ -193,6 +214,7 @@ export class Cerebro {
       const pasosN = this.numero(t, /(\w+) (?:pasos?|metros?)\b/);
       const dir = /izquierda/.test(t) ? 'izq' : /derecha/.test(t) ? 'der' : /atras|detras|retrocede/.test(t) ? 'atras' : /delante|adelante|avanza|recto/.test(t) ? 'delante' : null;
       const rapido = /corr|rapid|deprisa/.test(t);
+      const lento = /lent|despacio|tranquil/.test(t);
 
       let { id, conf } = this.clasificar(t);
       // reglas que ganan a la red en casos ambiguos
@@ -210,7 +232,7 @@ export class Cerebro {
       if (deEspaldas && id !== 'espaldas') pasos.push({ t: 'orientar', modo: 'espaldas' });
       if (deFrente && id !== 'frente') pasos.push({ t: 'orientar', modo: 'frente' });
 
-      const r = this.pasosDe(id, { veces, pasosN, dir, rapido });
+      const r = this.pasosDe(id, { veces, pasosN, dir, rapido, lento });
       pasos.push(...r.pasos);
       if (r.charla) { charla = true; respuesta = r.respuesta; }
     }
@@ -232,17 +254,18 @@ export class Cerebro {
     return v ? Math.min(v, 10) : null;
   }
 
-  pasosDe(id, { veces, pasosN, dir, rapido }) {
+  pasosDe(id, { veces, pasosN, dir, rapido, lento }) {
     const charla = r => ({ pasos: [], charla: true, respuesta: elegir(RESPUESTAS[r]) });
     switch (id) {
       case 'agachada': case 'sentada': return { pasos: [{ t: 'pose', id }] };
       case 'r_beber': case 'r_comer': case 'r_cama': case 'r_sofa': case 'r_tele': case 'r_teleOff': case 'r_regar':
-      case 'r_luz': case 'r_cocina': case 'r_dormitorio': case 'r_salon':
+      case 'r_luz': case 'r_cocina': case 'r_dormitorio': case 'r_salon': case 'r_leer': case 'r_cafe': case 'r_cocinar':
+      case 'r_fregar': case 'r_barrer': case 'r_consola': case 'r_movil': case 'r_mensaje': case 'r_selfie':
         return { pasos: [{ t: 'rutina', id: { r_cama: 'dormirCama' }[id] || id.slice(2) }] };
       case 'levantar': return { pasos: [{ t: 'pose', id: null }] };
       case 'caminar': case 'correr':
-        return { pasos: [{ t: 'caminar', dir: dir || 'delante', dist: pasosN ? pasosN * 0.55 : (id === 'correr' ? 4 : 1.6), correr: id === 'correr' || rapido }] };
-      case 'venir': return { pasos: [{ t: 'venir', correr: rapido }, { t: 'orientar', modo: 'frente' }] };
+        return { pasos: [{ t: 'caminar', dir: dir || 'delante', dist: pasosN ? pasosN * 0.55 : (id === 'correr' ? 4 : 1.6), correr: id === 'correr' || rapido, lento: !!lento }] };
+      case 'venir': return { pasos: [{ t: 'venir', correr: rapido, lento }, { t: 'orientar', modo: 'frente' }] };
       case 'alejarse': return { pasos: [{ t: 'alejarse', correr: rapido }, { t: 'orientar', modo: 'frente' }] };
       case 'parar': return { pasos: [{ t: 'parar' }] };
       case 'espaldas': return { pasos: [{ t: 'orientar', modo: 'espaldas' }] };

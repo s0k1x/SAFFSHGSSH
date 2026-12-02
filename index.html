@@ -234,6 +234,7 @@ import { ANIMACIONES, CATEGORIAS } from './animaciones/index.js';
 import { Cerebro } from './ia/cerebro.js';
 import { Mente } from './ia/mente.js';
 import { crearCasa, crearProps } from './escena/casa.js';
+import { crearNav } from './escena/nav.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -347,7 +348,8 @@ scene.add(fx);
 // la casa (sin paredes) y los objetos que puede coger
 const casa = crearCasa(scene);
 const props = crearProps(scene);
-let enMano = null;
+const nav = crearNav(casa.obstaculos);
+let enMano = null, propAuto = null;
 
 /* ==================== ESTADO ==================== */
 const params = { bust: 1.0, weight: 1.0, hip: 1.0, bounce: 0.65 };
@@ -944,7 +946,14 @@ function gazeLayer(dt, time) {
 }
 
 /* ==================== CAMINAR / CORRER ==================== */
-const walk = { target: null, w: 0, run: 0, phase: 0, speed: 0, turn: 0, face: null, forceRun: false };
+const walk = { target: null, path: null, w: 0, run: 0, phase: 0, speed: 0, turn: 0, face: null, forceRun: false, lento: false };
+// va a un punto rodeando los muebles
+function irHacia(target, { correr = false, lento = false } = {}) {
+  const path = nav.buscarCamino(root.pos, target);
+  const last = path[path.length - 1];
+  if (last.distanceTo(target) > 0.03 && last.distanceTo(target) < 0.7) path.push(target.clone());
+  walk.path = path; walk.target = path[path.length - 1].clone(); walk.forceRun = correr; walk.lento = lento;
+}
 const keys = {};
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === 'Shift') keys.shift = true; });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift') keys.shift = false; });
@@ -968,16 +977,19 @@ function walkLayer(dt, time) {
       wantRun = !!keys.shift;
       walk.target = null; marker.visible = false;
     } else if (walk.target) {
-      const d = walk.target.clone().sub(root.pos); d.y = 0;
-      const dist = d.length();
-      if (dist < 0.07) { walk.target = null; marker.visible = false; }
+      // siguiente punto del camino
+      while (walk.path && walk.path.length > 1 && walk.path[0].distanceTo(root.pos) < 0.25) walk.path.shift();
+      const wp = walk.path && walk.path.length ? walk.path[0] : walk.target;
+      const d = wp.clone().sub(root.pos); d.y = 0;
+      const dist = walk.target.distanceTo(new THREE.Vector3(root.pos.x, 0, root.pos.z));
+      if (dist < 0.07) { walk.target = null; walk.path = null; marker.visible = false; }
       else { dir = d.normalize(); wantRun = walk.forceRun || dist > 2.6 || walk.runLock; if (dist > 2.6) walk.runLock = true; if (dist < 0.8) walk.runLock = false; }
     }
   }
   if (marker.visible) { const p = 1 + Math.sin(time * 6) * 0.12; marker.scale.set(p, p, p); }
   const moving = !!dir;
   walk.run += ((wantRun && moving ? 1 : 0) - walk.run) * (1 - Math.exp(-dt * 3));
-  const vmax = 1.0 + walk.run * 1.6;
+  const vmax = (1.0 + walk.run * 1.6) * (walk.lento && !walk.run ? 0.5 : 1);
   let dh = 0;
   if (moving) {
     const h = Math.atan2(dir.x, dir.z);
@@ -1005,7 +1017,13 @@ function walkLayer(dt, time) {
   walk.w += ((moving || walk.speed > 0.05 ? 1 : 0) - walk.w) * (1 - Math.exp(-dt * 7));
   walk.turn += (dh * 0.6 - walk.turn) * (1 - Math.exp(-dt * 5));
   const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
-  root.pos.addScaledVector(fwd, walk.speed * dt);
+  {
+    const nx = root.pos.x + fwd.x * walk.speed * dt, nz = root.pos.z + fwd.z * walk.speed * dt;
+    if (nav.libre(nx, nz) || !nav.libre(root.pos.x, root.pos.z)) { root.pos.x = nx; root.pos.z = nz; }
+    else if (nav.libre(nx, root.pos.z)) root.pos.x = nx;            // desliza a lo largo del mueble
+    else if (nav.libre(root.pos.x, nz)) root.pos.z = nz;
+    else { walk.speed *= 0.5; }
+  }
   root.pos.x = THREE.MathUtils.clamp(root.pos.x, -9, 9);
   root.pos.z = THREE.MathUtils.clamp(root.pos.z, -9, 9);
 
@@ -1170,10 +1188,15 @@ function resetSceneCamera() {
 }
 
 /* ==================== OBJETOS EN LA MANO ==================== */
+const _qProp = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3(), _pd = new THREE.Vector3();
-function coger(nombre) { for (const k in props) props[k].visible = false; enMano = nombre; if (props[nombre]) props[nombre].visible = true; }
+function coger(nombre) { propAuto = null; for (const k in props) props[k].visible = false; enMano = nombre; if (props[nombre]) props[nombre].visible = true; }
 function soltar() { if (enMano && props[enMano]) props[enMano].visible = false; enMano = null; }
 function actualizarProp() {
+  // las animaciones con "prop" sacan su objeto mientras duran
+  const conProp = playing.map(p => ACTIONS[p.name]).find(a => a && a.prop);
+  if (conProp && enMano !== conProp.prop && (!enMano || enMano === propAuto)) { coger(conProp.prop); propAuto = conProp.prop; }
+  else if (!conProp && propAuto && enMano === propAuto) { soltar(); propAuto = null; }
   if (!enMano) return;
   const pr = props[enMano], B = rig.bones;
   B.R_Mid1.getWorldPosition(_pa); B.R_Thumb2.getWorldPosition(_pb);
@@ -1182,6 +1205,7 @@ function actualizarProp() {
   const eje = _pc.sub(_pd).normalize();                 // a lo ancho de la palma = eje del objeto
   pr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eje);
   if (enMano === 'manzana') pr.position.lerp(_pa, 0.3);
+  if (enMano === 'movil' || enMano === 'libro' || enMano === 'mando') pr.quaternion.multiply(_qProp.setFromAxisAngle(_ax.set(1, 0, 0), Math.PI / 2));
 }
 
 /* ---------- rutinas en la casa (secuencias de pasos) ---------- */
@@ -1223,6 +1247,27 @@ function rutina(id) {
       ...ir(O.planta), { t: 'anim', id: 'regar', veces: 1 }, { t: 'decir', texto: 'Ya está, plantita 🌱' },
       ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
     case 'luz': return [...ir(O.lampara), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'luz' }];
+    case 'leer': return [avisar('Voy a leer un rato 📖', 'Me apetece leer'), ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' },
+      { t: 'anim', id: 'leer', veces: 2 }, { t: 'pensar', texto: elegirFrase(['¡Qué interesante!', 'Este capítulo está genial', 'Uy, qué giro…']) }, { t: 'anim', id: 'leer', veces: 1 }, { t: 'pose', id: null }];
+    case 'cafe': return [avisar('Me voy a hacer un café ☕', 'Un cafecito…'), ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'taza' },
+      { t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'beber', veces: 1 }, { t: 'decir', texto: elegirFrase(['Mmm, qué rico ☕', 'Ahora sí me he despertado', 'Café, mi mejor amigo']) },
+      ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
+    case 'cocinar': return [avisar('Voy a cocinar algo 🍳', 'Tengo ganas de cocinar'), ...ir(O.encimera), { t: 'anim', id: 'cocinar', veces: 3 },
+      { t: 'decir', texto: elegirFrase(['¡Huele genial! 🍳', 'Creo que me ha salido bien', 'Un poco más de sal…']) }, { t: 'necesidad', k: 'hambre', v: 0.1 }];
+    case 'fregar': return [avisar('Voy a fregar los platos 🧽', 'Hay platos sucios…'), ...ir(O.encimera), { t: 'anim', id: 'fregar', veces: 2 },
+      { t: 'anim', id: 'sacudirManos', veces: 1 }, { t: 'decir', texto: '¡Platos limpios! ✨' }];
+    case 'barrer': {
+      const p1 = casa.puntoLibre(), p2 = casa.puntoLibre();
+      return [avisar('Voy a barrer un poco 🧹', 'Esto está lleno de polvo'), ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'escoba' },
+        { t: 'irA', x: p1.x, z: p1.z, lento: true }, { t: 'anim', id: 'barrer', veces: 1 }, { t: 'irA', x: p2.x, z: p2.z, lento: true }, { t: 'anim', id: 'barrer', veces: 1 },
+        { t: 'decir', texto: '¡Todo limpio! ✨' }, ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
+    }
+    case 'consola': return [avisar('¡Voy a echar una partida! 🎮', 'Una partidita…'), ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: true },
+      ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'anim', id: 'jugarConsola', veces: 2 }, { t: 'anim', id: 'aplaudir', veces: 1 },
+      { t: 'decir', texto: elegirFrase(['¡He ganado! 🏆', 'Uf, casi…', '¡Nuevo récord!']) }, { t: 'pose', id: null }, ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
+    case 'movil': return [{ t: 'anim', id: 'movil', veces: 2 }, { t: 'pensar', texto: elegirFrase(['Jajaja, qué vídeo más gracioso', 'A ver qué hay de nuevo…', 'Me ha escrito una amiga']) }];
+    case 'mensaje': return [{ t: 'anim', id: 'escribir', veces: 1 }, { t: 'pensar', texto: 'Enviado ✅' }];
+    case 'selfie': return [{ t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'selfie', veces: 1 }, { t: 'decir', texto: elegirFrase(['¡Esta sale genial! 📸', 'Otra… ¡perfecta!', '¡Clic! 📸']) }];
     case 'cocina': return ir(O.encimera);
     case 'dormitorio': return ir(O.cama);
     case 'salon': return ir(O.sofa);
@@ -1245,7 +1290,8 @@ function actividadActual() {
   return 'quieta';
 }
 function puntoAleatorio() {
-  return casa.puntoLibre();
+  const pl = casa.puntoLibre();
+  return nav.libre(pl.x, pl.z) ? pl : nav.libreCercana(pl.x, pl.z);
   for (let i = 0; i < 12; i++) {
     const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 2.6;
     const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
@@ -1345,12 +1391,12 @@ function empezarPaso(p) {
     case 'irA': {
       setPose(null);
       const target = new THREE.Vector3(p.x, 0, p.z);
-      walk.target = target; walk.forceRun = !!p.correr;
+      irHacia(target, { correr: !!p.correr, lento: !!p.lento });
       if (p.origen !== 'mente') { marker.position.set(target.x, 0.006, target.z); marker.visible = true; }
       break;
     }
     case 'parar':
-      cola.length = 0; walk.target = null; walk.face = null; marker.visible = false;
+      cola.length = 0; walk.target = null; walk.path = null; walk.face = null; marker.visible = false;
       for (const q of playing) q.t = Math.max(q.t, ACTIONS[q.name].dur - 0.4);
       break;
     case 'orientar': {
@@ -1364,6 +1410,7 @@ function empezarPaso(p) {
     case 'caminar': case 'venir': case 'alejarse': {
       setPose(null);
       let target;
+      p.lento = p.lento || false;
       if (p.t === 'caminar') {
         const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
         const d = p.dir === 'izq' || p.dir === 'der' ? screenDir(p.dir) : p.dir === 'atras' ? fwd.negate() : fwd;
@@ -1373,8 +1420,8 @@ function empezarPaso(p) {
         const away = root.pos.clone().sub(c).setY(0); const dist = away.length(); away.normalize();
         target = p.t === 'venir' ? c.clone().addScaledVector(away, Math.min(dist, 1.6)) : root.pos.clone().addScaledVector(away, 2.5);
       }
-      target.x = THREE.MathUtils.clamp(target.x, -8.5, 8.5); target.z = THREE.MathUtils.clamp(target.z, -8.5, 8.5);
-      walk.target = target; walk.forceRun = !!p.correr;
+      target.x = THREE.MathUtils.clamp(target.x, -5.5, 5.5); target.z = THREE.MathUtils.clamp(target.z, -5.5, 5.5);
+      irHacia(target, { correr: !!p.correr, lento: !!p.lento });
       if (p.origen !== 'mente') { marker.position.set(target.x, 0.006, target.z); marker.visible = true; }
       break;
     }
@@ -1514,7 +1561,8 @@ renderer.domElement.addEventListener('pointerup', ev => {
   const fh = raycaster.intersectObject(floor, false);
   if (fh.length) {
     usuario('orden'); cola.length = 0; pasoActual = null; walk.forceRun = false;
-    walk.target = fh[0].point.clone(); walk.target.y = 0;
+    const tp = fh[0].point.clone(); tp.y = 0;
+    irHacia(nav.libre(tp.x, tp.z) ? tp : nav.libreCercana(tp.x, tp.z));
     marker.position.set(walk.target.x, 0.006, walk.target.z);
     marker.visible = true;
   }

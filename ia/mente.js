@@ -117,6 +117,17 @@ export class Mente {
       add('tele', 0.05 + n.aburrimiento * 0.7 + (1 - n.energia) * 0.2, [{ t: 'rutina', id: 'tele' }]);
       add('regar', 0.05 + n.curiosidad * 0.35 + n.aburrimiento * 0.2, [{ t: 'rutina', id: 'regar' }]);
       add('luz', 0.04 + n.curiosidad * 0.15, [{ t: 'rutina', id: 'luz' }]);
+      add('movil', 0.15 + n.aburrimiento * 0.35 + n.social * 0.2, [{ t: 'rutina', id: 'movil' }]);
+      add('mensaje', 0.05 + n.social * 0.4, [{ t: 'rutina', id: 'mensaje' }]);
+      add('leer', 0.05 + n.curiosidad * 0.3 + (1 - n.energia) * 0.3, [{ t: 'rutina', id: 'leer' }]);
+      add('cafe', n.energia < 0.6 ? 0.1 + (1 - n.energia) * 0.5 : -1, [{ t: 'rutina', id: 'cafe' }]);
+      add('cocinar', n.hambre > 0.3 ? 0.1 + n.hambre * 0.6 : -1, [{ t: 'rutina', id: 'cocinar' }]);
+      add('fregar', 0.05 + n.aburrimiento * 0.25, [{ t: 'rutina', id: 'fregar' }]);
+      add('barrer', n.energia > 0.4 ? 0.04 + n.aburrimiento * 0.3 : -1, [{ t: 'rutina', id: 'barrer' }]);
+      add('consola', n.energia > 0.3 ? 0.05 + n.aburrimiento * 0.55 : -1, [{ t: 'rutina', id: 'consola' }]);
+      add('selfie', 0.04 + n.felicidad * 0.25, [{ t: 'rutina', id: 'selfie' }]);
+      add('peinarse', 0.08, [{ t: 'anim', id: 'peinarse' }]);
+      add('gestito', 0.1 + n.felicidad * 0.15, [{ t: 'anim', id: elegir(['pulgar', 'ok', 'saludoDoble', 'chocar', 'risaTapada', 'taparOjos']) }]);
       add('dormir', -1, [
         { t: 'pensar', texto: 'Estoy agotada… voy a echar una siestecita 😴' },
         { t: 'pose', id: 'sentada' }, { t: 'dormir', s: 10 + Math.random() * 10 },
