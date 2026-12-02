@@ -54,8 +54,7 @@
   #panel input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
   #panel hr{border:none;border-top:1px solid var(--line);margin:14px 0}
   #panel .tip{opacity:.5;font-size:11.5px;margin-top:6px}
-  #actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  #actions button{padding:9px 6px;border:none;border-radius:10px;background:rgba(255,255,255,0.07);cursor:pointer;font-size:12.5px;text-align:left}
+    #actions button{padding:9px 6px;border:none;border-radius:10px;background:rgba(255,255,255,0.07);cursor:pointer;font-size:12.5px;text-align:left}
   #actions button:hover,#actions button:active{background:rgba(255,122,154,0.32)}
   #panel .grab{display:none}
 
@@ -87,10 +86,6 @@
   #callTimer{opacity:.7;font-variant-numeric:tabular-nums}
   #speaking{position:absolute;inset:0;border:3px solid #3ddc84;opacity:0;transition:opacity .25s;border-radius:0}
   #speaking.on{opacity:.55}
-  #subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sab));max-width:min(560px,86%);
-    text-align:center;font-size:17px;line-height:1.35;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,0.55);
-    opacity:0;transition:opacity .3s;text-shadow:0 1px 2px #000}
-  #subs.show{opacity:1}
   #selfView{position:absolute;right:calc(18px + var(--sar));bottom:calc(150px + var(--sab));width:190px;height:130px;border-radius:16px;overflow:hidden;
     background:#1c1619;border:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;
     font-size:12px;opacity:.95;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,0.5);text-align:center;padding:8px}
@@ -109,6 +104,35 @@
     padding:5px;border-radius:28px;overflow-x:auto;max-width:100%;scrollbar-width:none}
   #reactions button{width:40px;height:40px;font-size:20px}
 
+
+  /* ---------- chat con Aiko ---------- */
+  #chatForm{position:fixed;z-index:13;left:50%;transform:translateX(-50%);bottom:calc(80px + var(--sab));
+    width:min(560px,calc(100% - 24px));display:flex;gap:6px;align-items:center;padding:5px;border-radius:26px;
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+  #chatForm input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;font-size:16px;padding:8px 6px}
+  #chatForm input::placeholder{color:rgba(255,255,255,0.45)}
+  #chatForm button{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.08);font-size:18px;cursor:pointer}
+  #chatForm button.on{background:rgba(255,122,154,0.45)}
+  #chatForm #btnSend{background:var(--accent);color:#1a0b10;font-weight:700}
+  #chatLog{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(136px + var(--sab));width:min(560px,calc(100% - 24px));
+    display:flex;flex-direction:column;gap:5px;pointer-events:none;opacity:0;transition:opacity .5s}
+  #chatLog.show{opacity:1}
+  #chatLog .msg{max-width:80%;padding:7px 12px;border-radius:16px;font-size:13.5px;line-height:1.35;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #chatLog .tu{align-self:flex-end;background:rgba(255,122,154,0.55);border-bottom-right-radius:4px}
+  #chatLog .aiko{align-self:flex-start;background:rgba(0,0,0,0.5);border-bottom-left-radius:4px}
+  #subs{position:fixed;z-index:21;left:50%;transform:translateX(-50%);top:calc(74px + var(--sat));max-width:min(560px,86%);
+    text-align:center;font-size:17px;line-height:1.35;padding:8px 14px;border-radius:14px;background:rgba(0,0,0,0.55);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .3s;pointer-events:none}
+  #subs.show{opacity:1}
+  #toast{bottom:calc(196px + var(--sab))}
+  body.incall #chatForm{z-index:22;bottom:calc(150px + var(--sab))}
+  body.incall #chatLog{z-index:22;bottom:calc(206px + var(--sab))}
+  body.incall #subs{top:auto;bottom:calc(262px + var(--sab))}
+  #animSearch{width:100%;margin:2px 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,0.06);color:#fff;font-size:14px;outline:none}
+  #actions h4{margin:12px 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.45;font-weight:600}
+  #actions .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #actions button.on{background:rgba(255,122,154,0.45)}
+
   /* ---------- móvil ---------- */
   @media (max-width: 720px){
     #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:22px 22px 0 0;
@@ -116,10 +140,11 @@
     #panel.closed{transform:translateY(105%)}
     #panel .grab{display:block;width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,0.25);margin:0 auto 12px}
     #panel input[type=range]{width:46%}
-    #actions{grid-template-columns:1fr 1fr 1fr}
+    #actions .grid{grid-template-columns:1fr 1fr 1fr}
+    #chatForm{bottom:calc(76px + var(--sab))}
+    #subs{font-size:15px}
     #actions button{text-align:center;font-size:12px;padding:10px 4px}
     #selfView{width:96px;height:132px;top:calc(70px + var(--sat));bottom:auto;right:calc(12px + var(--sar));font-size:10px;border-radius:14px}
-    #subs{bottom:calc(150px + var(--sab));font-size:15px}
     #callBtns button{width:52px;height:52px}
     #btnCall span{display:none}
     #btnCall{padding:0;width:46px;border-radius:50%}
@@ -140,20 +165,29 @@
 
 <div id="panel" class="closed">
   <div class="grab"></div>
-  <h3>Animaciones</h3>
+  <h3>Animaciones (<span id="animCount"></span>)</h3>
+  <input id="animSearch" type="search" placeholder="🔍 Buscar animación…" autocomplete="off">
   <label><span>Gestos automáticos</span><input id="togAuto" type="checkbox" checked></label>
   <div id="actions"></div>
   <div class="tip">Toca el suelo para que camine (o WASD / flechas). Si está lejos, corre.</div>
   <hr>
   <h3>Personalización</h3>
   <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
-  <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.2" step="0.01" value="1.0"></label>
-  <label>Cadera <input id="sHip" type="range" min="0.9" max="1.25" step="0.01" value="1.0"></label>
+  <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
+  <label>Cadera <input id="sHip" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
   <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
   <label><span>Ropa</span><input id="togClothes" type="checkbox" checked></label>
   <label><span>Partículas</span><input id="togFx" type="checkbox" checked></label>
 </div>
 
+<div id="chatLog"></div>
+<form id="chatForm" style="display:none" autocomplete="off">
+  <button type="button" id="btnMicChat" title="Hablar por voz">🎤</button>
+  <input id="chatInput" type="text" placeholder="Cargando su cerebro…" enterkeyhint="send">
+  <button type="button" id="btnVoz" title="Voz de Aiko">🔈</button>
+  <button type="submit" id="btnSend" title="Enviar">➤</button>
+</form>
+<div id="subs"></div>
 <div id="dock" style="display:none"></div>
 <div id="toast"></div>
 
@@ -163,7 +197,6 @@
   <div id="callTop"><span class="dot"></span><b>Aiko</b><span id="callTimer">00:00</span>
     <span class="q"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:12px"></i></span></div>
   <div id="selfView"><video id="selfVideo" autoplay playsinline muted></video><span>Tu cámara está apagada</span></div>
-  <div id="subs"></div>
   <div id="callBar">
     <div id="reactions"></div>
     <div id="callBtns">
@@ -188,6 +221,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { ANIMACIONES, CATEGORIAS } from './animaciones/index.js';
+import { Cerebro } from './ia/cerebro.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -422,8 +457,9 @@ loader.load('./model.glb', (gltf) => {
   $('loading').classList.add('hide');
   for (const id of ['btnMenu', 'btnCall']) $(id).style.display = 'flex';
   $('dock').style.display = 'flex';
+  $('chatForm').style.display = 'flex';
   if (!IS_MOBILE) $('panel').classList.remove('closed');
-  toast(IS_MOBILE ? 'Toca el suelo para que camine · Toca a Aiko' : 'Click en el suelo o WASD para caminar · Click en Aiko', 5000);
+  toast('Escríbele o háblale: «agáchate de espaldas», «salta 3 veces y saluda»…', 6000);
   setTimeout(() => play('saludar'), 600);
   console.log('Modelo cargado');
 }, (progress) => {
@@ -495,7 +531,8 @@ const MORPH = {
   pucker:    { body: [9] },
   squint:    { body: [16, 43] },
   browUp:    { body: [103, 104], brow: [106, 109] },
-  browIn:    { body: [71], brow: [27] }
+  browIn:    { body: [71], brow: [27] },
+  browDown:  { body: [105, 106], brow: [114, 115] }
 };
 const morphMeshes = { body: [], brow: [] };
 const root = { pos: new THREE.Vector3(), heading: 0, y: 0, bob: 0, sway: 0, lift: 0, spin: 0 };
@@ -615,7 +652,7 @@ const STANCES = {
   },
   manosJuntas(k, t) {
     for (const s of ['L', 'R']) {
-      sarm(s, { down: 1.12, fwd: 0.4, twist: -0.85, bend: 1.0, palm: -0.2, hand: 0.15 }, k);
+      sarm(s, { down: 1.12, fwd: 0.55, twist: -0.8, bend: 1.4, palm: -0.2, hand: 0.15 }, k);
       sfingers(s, 0.45, k);
     }
     rot('Head', 0.04, 0, 0, k);
@@ -639,172 +676,12 @@ const STANCES = {
 const stance = { cur: 'relajada', w: { relajada: 1, manosJuntas: 0, manoCadera: 0, manosAtras: 0 }, next: 9 };
 
 /* ==================== ACCIONES ==================== */
-const R_ = 'R', L_ = 'L';
-const ACTIONS = {
-  saludar: { e: '👋', label: 'Saludar', arms: 'R', dur: 2.6, fn(t, k) {
-    const w = Math.sin(t * 11) * env(t, 2.6, 0.6, 0.6);
-    arm(R_, { down: -0.05, bendUp: 1.75, palm: -1.25, fwd: 0.39, bend: 0.18, twist: 0.15 }, k);
-    rot('R_Forearm', 0, 0, SIDE(R_) * w * 0.3, k);
-    rot('R_Hand', 0, 0, SIDE(R_) * w * 0.25, k);
-    fingers(R_, -0.1, k);
-    rot('Head', 0.03, 0, -0.12, k); rot('Spine02', 0, 0, 0.05, k);
-    morph('smile', 0.85 * k); morph('browUp', 0.35 * k);
-  }},
-  asentir: { e: '🙂', label: 'Sí', arms: false, dur: 1.8, fn(t, k) {
-    rot('Head', Math.sin(t * 9) * 0.16 + 0.05, 0, 0, k * env(t, 1.8, 0.2, 0.4));
-    morph('smile', 0.5 * k);
-  }},
-  negar: { e: '🙅', label: 'No', arms: false, dur: 1.8, fn(t, k) {
-    rot('Head', 0.03, Math.sin(t * 10) * 0.28, 0, k * env(t, 1.8, 0.2, 0.4));
-    morph('browIn', 0.6 * k);
-  }},
-  reir: { e: '😂', label: 'Reír', dur: 2.6, fn(t, k) {
-    const b = Math.abs(Math.sin(t * 13));
-    rot('Spine02', -0.08 - b * 0.04, 0, 0, k);
-    rot('Head', -0.12 - b * 0.05, 0, 0.08, k);
-    rot('L_Clavicle', 0, 0, SIDE(L_) * b * 0.08, k);
-    rot('R_Clavicle', 0, 0, SIDE(R_) * b * 0.08, k);
-    arm(R_, { down: 1.0, fwd: 0.5, bend: 1.5 }, k);
-    arm(L_, { down: 1.2, fwd: 0.15, bend: 0.3 }, k);
-    morph('smile', 1.0 * k); morph('squint', 0.8 * k); morph('mouthOpen', 0.45 * k);
-    rot('JawRoot', 0.08 + b * 0.06, 0, 0, k);
-  }},
-  pensar: { e: '🤔', label: 'Pensar', dur: 3.6, fn(t, k) {
-    arm(R_, { down: 1.25, fwd: 0.99, bend: 2.4, palm: -0.4, hand: -0.3, twist: 0.15 }, k);
-    arm(L_, { down: 1.25, fwd: 0.45, bend: 1.55, twist: 0.3 }, k);
-    fingers(R_, 0.6, k);
-    const tap = Math.max(0, Math.sin(t * 6)) * seg(t, 1.2, 1.6) * (1 - seg(t, 2.8, 3.1));
-    finger(R_, 'Index', 0.6 - tap * 0.5, k);
-    rot('Head', -0.12, 0.25, 0.15, k);
-    rot('L_Eye', -0.25, 0.25, 0, k); rot('R_Eye', -0.25, 0.25, 0, k);
-    morph('browIn', 0.7 * k); morph('pucker', 0.35 * k);
-  }},
-  encoger: { e: '🤷', label: 'No sé', dur: 2.2, fn(t, k) {
-    const e = env(t, 2.2, 0.3, 0.6);
-    rot('L_Clavicle', 0, 0, SIDE(L_) * 0.22, k * e);
-    rot('R_Clavicle', 0, 0, SIDE(R_) * 0.22, k * e);
-    for (const s of [L_, R_]) arm(s, { down: 0.9, bend: 1.4, twist: -0.5, palm: 0.8 }, k);
-    rot('Head', 0, 0, 0.18, k);
-    morph('browUp', 0.9 * k); morph('pucker', 0.3 * k);
-  }},
-  estirar: { e: '🙆', label: 'Estirarse', dur: 3.8, fn(t, k) {
-    for (const s of [L_, R_]) arm(s, { down: -1.3, fwd: 0.1, bendUp: 0.6 }, k);
-    fingers(L_, -0.15, k); fingers(R_, -0.15, k);
-    rot('Spine02', -0.15, 0, 0, k); rot('Spine01', -0.08, 0, 0, k);
-    rot('Head', -0.25, 0, 0, k);
-    root.lift += 0.03 * k * seg(t, 0.6, 1.4);
-    morph('blinkL', 0.95 * k); morph('blinkR', 0.95 * k); morph('mouthOpen', 0.5 * k);
-    rot('JawRoot', 0.15, 0, 0, k);
-  }},
-  guino: { e: '😉', label: 'Guiño', arms: false, dur: 1.6, fn(t, k) {
-    const e = env(t - 0.3, 0.8, 0.12, 0.2);
-    morph('blinkR', e * k); morph('smile', 0.9 * k);
-    rot('Head', 0.04, 0, -0.14, k);
-  }},
-  sorpresa: { e: '😮', label: 'Sorpresa', dur: 2.0, fn(t, k) {
-    rot('Spine02', -0.1, 0, 0, k); rot('Head', -0.12, 0, 0, k);
-    for (const s of [L_, R_]) arm(s, { down: 1.6, fwd: 0.4, bend: 1.6, palm: -1.0 }, k);
-    fingers(L_, -0.2, k); fingers(R_, -0.2, k);
-    morph('browUp', 1 * k); morph('mouthOpen', 0.8 * k);
-    rot('JawRoot', 0.2, 0, 0, k);
-  }},
-  hablar: { e: '💬', label: 'Hablar', dur: 5.0, fn(t, k) {
-    talkMouth(t, k);
-    morph('browUp', Math.max(0, Math.sin(t * 2.1)) * 0.4 * k);
-    rot('Head', Math.sin(t * 2.7) * 0.06, Math.sin(t * 1.3) * 0.12, Math.sin(t * 1.9) * 0.06, k);
-    const g = Math.sin(t * 2.2) * 0.5 + 0.5;
-    arm(R_, { down: 1.3, fwd: 0.35 + g * 0.2, bend: 1.3 + g * 0.3, palm: 0.4 + g * 0.6 }, k);
-    arm(L_, { down: 1.35, fwd: 0.2 + (1 - g) * 0.15, bend: 0.9 + (1 - g) * 0.4, palm: 0.4 }, k);
-    fingers(R_, 0.2 + g * 0.2, k);
-  }},
-  bailar: { e: '💃', label: 'Bailar', dur: 6.0, fn(t, k) {
-    const b = Math.sin(t * 7.5), h = Math.sin(t * 3.75);
-    rot('Pelvis', 0, h * 0.18, h * 0.1, k);
-    rot('Waist', 0, -h * 0.2, -h * 0.12, k);
-    rot('Head', 0, h * 0.15, -h * 0.1, k);
-    const bend = (b * 0.5 + 0.5) * 0.22;
-    leg(L_, bend, bend * 2, k); leg(R_, bend, bend * 2, k);
-    for (const s of [L_, R_]) arm(s, { down: 1.0 + (s === L_ ? h : -h) * 0.4, fwd: 0.4, bend: 1.6, palm: -0.4 }, k);
-    fingers(L_, 0.5, k); fingers(R_, 0.5, k);
-    morph('smile', 0.9 * k);
-  }},
-  mirar: { e: '👀', label: 'Mirar', arms: false, dur: 4.0, fn(t, k) {
-    const y = Math.sin(t / 4 * Math.PI * 2) * 0.7;
-    rot('Head', 0.02, y * 0.55, 0, k); rot('NeckTwist01', 0, y * 0.3, 0, k);
-    rot('L_Eye', 0, y * 0.4, 0, k); rot('R_Eye', 0, y * 0.4, 0, k);
-    rot('Spine02', 0, y * 0.15, 0, k);
-  }},
-  aplaudir: { e: '👏', label: 'Aplaudir', dur: 2.6, fn(t, k) {
-    const c = Math.abs(Math.sin(t * 9)) * env(t, 2.6, 0.5, 0.5);
-    for (const s of [L_, R_]) {
-      arm(s, { down: 1.25, fwd: 0.75, twist: -0.75 + c * 0.22, bend: 1.45, palm: -1.1 }, k);
-      fingers(s, 0.05, k);
-    }
-    morph('smile', 0.95 * k); morph('squint', 0.3 * k);
-    rot('Head', 0.05 + c * 0.03, 0, 0, k);
-  }},
-  corazon: { e: '🫶', label: 'Corazón', dur: 3.0, fn(t, k) {
-    for (const s of [L_, R_]) {
-      arm(s, { down: 0.95, fwd: 0.95, twist: -0.85, bend: 1.9, palm: -0.9, hand: 0.25 }, k);
-      fingers(s, 0.75, k);
-      rot(s + '_Thumb1', 0, SIDE(s) * 0.3, 0, k);
-    }
-    rot('Head', 0.05, 0, -0.15, k);
-    morph('smile', 1 * k); morph('squint', 0.35 * k);
-  }},
-  paz: { e: '✌️', label: 'Paz', arms: 'R', dur: 2.6, fn(t, k) {
-    arm(R_, { down: -0.55, fwd: 0.55, bendUp: 2.0, palm: -1.4, hand: 0.1 }, k);
-    finger(R_, 'Index', -0.05, k); finger(R_, 'Mid', -0.05, k);
-    finger(R_, 'Ring', 1.4, k); finger(R_, 'Pinky', 1.5, k);
-    rot('R_Thumb1', 0, -SIDE(R_) * 0.7, 0, k);
-    rot('R_Index1', 0, SIDE(R_) * 0.12, 0, k); rot('R_Mid1', 0, -SIDE(R_) * 0.12, 0, k);
-    rot('Head', 0.03, 0.1, -0.2, k);
-    morph('smile', 1 * k);
-    morph('blinkR', env(t - 0.6, 0.6, 0.1, 0.15) * k);
-  }},
-  saltar: { e: '🦘', label: 'Saltar', dur: 1.7, fn(t, k) {
-    // agacharse 0–0.4, vuelo 0.4–0.95, aterrizar 0.95–1.4
-    const crouch = seg(t, 0.05, 0.38) * (1 - seg(t, 0.38, 0.46)) + seg(t, 0.95, 1.05) * (1 - seg(t, 1.1, 1.55));
-    const air = t > 0.42 && t < 1.0 ? Math.sin((t - 0.42) / 0.58 * Math.PI) : 0;
-    leg(L_, crouch * 0.55 + air * 0.25, crouch * 1.1 + air * 0.55, k);
-    leg(R_, crouch * 0.55 + air * 0.3, crouch * 1.1 + air * 0.6, k);
-    rot('Spine02', crouch * 0.18 - air * 0.1, 0, 0, k);
-    for (const s of [L_, R_]) arm(s, { down: 1.2 - air * 2.4 + crouch * 0.1, fwd: -crouch * 0.4 + air * 0.3, bendUp: air * 0.4, bend: 0.3 }, k);
-    root.lift += air * 0.28 * k;
-    morph('smile', 0.9 * k); morph('mouthOpen', air * 0.4 * k);
-  }},
-  girar: { e: '🌀', label: 'Girar', dur: 2.2, fn(t, k) {
-    const p = seg(t, 0.25, 1.85);
-    root.spin += p * Math.PI * 2;
-    const step = Math.sin(t * 14) * (p > 0 && p < 1 ? 1 : 0);
-    leg(L_, Math.max(0, step) * 0.25, Math.max(0, step) * 0.5, k);
-    leg(R_, Math.max(0, -step) * 0.25, Math.max(0, -step) * 0.5, k);
-    for (const s of [L_, R_]) arm(s, { down: 0.6, fwd: 0.1, bend: 0.3, palm: 0.3 }, k);
-    rot('Head', -0.05, 0, 0.08, k);
-    morph('smile', 0.95 * k);
-  }},
-  bostezar: { e: '🥱', label: 'Bostezo', arms: 'R', dur: 3.4, fn(t, k) {
-    const o = seg(t, 0.3, 1.4) * (1 - seg(t, 2.4, 3.1));
-    arm(R_, { down: 1.25, fwd: 0.9, bend: 2.3, palm: -1.2, hand: -0.2 }, k);
-    fingers(R_, 0.15, k);
-    rot('Head', -0.25 * o, 0, 0.05, k); rot('Spine02', -0.1 * o, 0, 0, k);
-    rot('JawRoot', 0.32 * o, 0, 0, k);
-    morph('mouthOpen', o * k); morph('blinkL', o * 0.9 * k); morph('blinkR', o * 0.9 * k); morph('browIn', o * 0.5 * k);
-    rot('L_Clavicle', 0, 0, SIDE(L_) * o * 0.1, k); rot('R_Clavicle', 0, 0, SIDE(R_) * o * 0.1, k);
-  }},
-  timida: { e: '☺️', label: 'Tímida', dur: 3.6, fn(t, k) {
-    const sw = Math.sin(t * 2.6);
-    for (const s of [L_, R_]) { arm(s, { down: 1.12, fwd: 0.32, twist: -0.85, bend: 0.75, palm: -0.2, hand: 0.15 }, k); fingers(s, 0.45, k); }
-    rot('Spine02', 0.05, sw * 0.08, 0, k); rot('Head', 0.22, 0.2, 0.15, k);
-    rot('L_Eye', 0.2, -0.3, 0, k); rot('R_Eye', 0.2, -0.3, 0, k);
-    rot('L_Thigh', 0, SIDE(L_) * -0.25, 0, k); leg(L_, 0.1, 0.3, k);
-    rot('L_Clavicle', 0, 0, SIDE(L_) * 0.08, k); rot('R_Clavicle', 0, 0, SIDE(R_) * 0.08, k);
-    morph('smile', 0.7 * k); morph('browIn', 0.4 * k);
-  }}
-};
+// Las animaciones viven en la carpeta /animaciones (un archivo por animación)
+const ACTIONS = {}, POSES = {};
+for (const an of ANIMACIONES) (an.pose ? POSES : ACTIONS)[an.id] = an;
 const AUTO_POOL = ['mirar', 'asentir', 'reir', 'pensar', 'encoger', 'estirar', 'guino', 'hablar', 'saludar', 'mirar',
-  'bailar', 'sorpresa', 'timida', 'paz', 'corazon', 'bostezar', 'girar', 'aplaudir', 'saltar'];
-const CALL_POOL = ['hablar', 'hablar', 'hablar', 'hablar', 'asentir', 'reir', 'pensar', 'guino', 'encoger', 'timida', 'corazon', 'paz'];
+  'bailar', 'sorpresa', 'timida', 'paz', 'corazon', 'bostezar', 'girar', 'aplaudir', 'saltar', 'sonreir', 'senalar'];
+const CALL_POOL = ['hablar', 'hablar', 'hablar', 'hablar', 'asentir', 'reir', 'pensar', 'guino', 'encoger', 'timida', 'corazon', 'paz', 'sonreir'];
 
 const playing = [];
 let autoMode = true, nextAuto = 4, lastAuto = '';
@@ -844,6 +721,23 @@ function talkMouth(t, k) {
   rot('JawRoot', L('jaw') * pausa, 0, 0, k);
 }
 
+/* ---------- API que reciben los archivos de /animaciones ---------- */
+const poseArmK = { L: 1, R: 1 };
+const A = { arm, finger, fingers, leg, rot, morph, SIDE, env, seg, sm, clamp01, root, talkMouth, armK: s => poseArmK[s] };
+
+/* ---------- poses mantenidas (agachada, sentada…) ---------- */
+const poseSt = { cur: null, w: {} };
+for (const id in POSES) poseSt.w[id] = 0;
+function setPose(id) { poseSt.cur = id && POSES[id] ? id : null; }
+function poseWeight() { let w = 0; for (const id in poseSt.w) w = Math.max(w, poseSt.w[id]); return w; }
+function poseLayer(dt, time) {
+  for (const id in POSES) {
+    const target = poseSt.cur === id ? 1 : 0;
+    poseSt.w[id] += (target - poseSt.w[id]) * (1 - Math.exp(-dt * 3.2));
+    if (poseSt.w[id] > 0.002) POSES[id].fn(sm(poseSt.w[id]), time, A);
+  }
+}
+
 /* ==================== CAPA BASE ==================== */
 const blink = { next: 2, t: -1, dbl: false };
 const sacc = { x: 0, y: 0, tx: 0, ty: 0, next: 1 };
@@ -877,10 +771,11 @@ function baseLayer(dt, time, armsIdle) {
   rot('Pelvis', 0, ws * 0.05, ws * 0.04);
   rot('Waist', 0, -ws * 0.035, -ws * 0.045);
   rot('NeckTwist01', 0, 0, ws * 0.025);
-  const relaxL = Math.max(0, ws) * 0.13, relaxR = Math.max(0, -ws) * 0.13;
+  const pw = 1 - poseWeight();
+  const relaxL = Math.max(0, ws) * 0.13 * pw, relaxR = Math.max(0, -ws) * 0.13 * pw;
   leg('L', relaxL, relaxL * 2);
   leg('R', relaxR, relaxR * 2);
-  root.sway = ws * 0.018;
+  root.sway = ws * 0.018 * pw;
   // parpadeo
   blink.next -= dt;
   if (blink.next <= 0) triggerBlink();
@@ -946,7 +841,7 @@ function gazeLayer(dt, time) {
 }
 
 /* ==================== CAMINAR / CORRER ==================== */
-const walk = { target: null, w: 0, run: 0, phase: 0, speed: 0, turn: 0 };
+const walk = { target: null, w: 0, run: 0, phase: 0, speed: 0, turn: 0, face: null, forceRun: false };
 const keys = {};
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === 'Shift') keys.shift = true; });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift') keys.shift = false; });
@@ -973,7 +868,7 @@ function walkLayer(dt, time) {
       const d = walk.target.clone().sub(root.pos); d.y = 0;
       const dist = d.length();
       if (dist < 0.07) { walk.target = null; marker.visible = false; }
-      else { dir = d.normalize(); wantRun = dist > 2.6 || walk.runLock; if (dist > 2.6) walk.runLock = true; if (dist < 0.8) walk.runLock = false; }
+      else { dir = d.normalize(); wantRun = walk.forceRun || dist > 2.6 || walk.runLock; if (dist > 2.6) walk.runLock = true; if (dist < 0.8) walk.runLock = false; }
     }
   }
   if (marker.visible) { const p = 1 + Math.sin(time * 6) * 0.12; marker.scale.set(p, p, p); }
@@ -985,6 +880,22 @@ function walkLayer(dt, time) {
     const h = Math.atan2(dir.x, dir.z);
     dh = Math.atan2(Math.sin(h - root.heading), Math.cos(h - root.heading));
     root.heading += dh * (1 - Math.exp(-dt * (6 + walk.run * 3)));
+  }
+  // girarse en el sitio hacia una orientación pedida
+  walk.turnStep = 0;
+  if (!moving && walk.face != null) {
+    const d = Math.atan2(Math.sin(walk.face - root.heading), Math.cos(walk.face - root.heading));
+    const st = Math.sign(d) * Math.min(Math.abs(d), dt * 3.2);
+    root.heading += st;
+    walk.turnStep = Math.min(1, Math.abs(d) * 5);
+    walk.phase += dt * 10;
+    if (Math.abs(d) < 0.02) { root.heading = walk.face; walk.face = null; }
+  }
+  if (walk.turnStep > 0.01) {
+    for (const [s, off] of [['L', 0], ['R', Math.PI]]) {
+      const lift = Math.max(0, Math.sin(walk.phase + off));
+      leg(s, lift * 0.22, lift * 0.45, walk.turnStep);
+    }
   }
   const align = moving ? clamp01(Math.cos(dh) * 1.3) : 0;
   walk.speed += ((moving ? vmax * (0.25 + 0.75 * align) : 0) - walk.speed) * (1 - Math.exp(-dt * 4.5));
@@ -1040,10 +951,23 @@ const PHRASES = [
   '¿Has comido ya? Yo tengo un hambre…', 'Cuéntame algo divertido', 'Mmm… déjame pensarlo 🤔', 'Me gusta tu fondo',
   '¿Ponemos música?', '¡Qué bien que me hayas llamado!', 'Oye, ¿te puedo contar un secreto? …Es broma 😜'
 ];
-let subsT = 0, phraseIdx = (Math.random() * PHRASES.length) | 0;
+let subsT = 0, phraseIdx = (Math.random() * PHRASES.length) | 0, talkUntil = 0;
+let voiceOn = localStorage.getItem('aikoVoz') === '1';
+function speak(text) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ''));
+  u.lang = 'es-ES'; u.pitch = 1.35; u.rate = 1.05;
+  const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang) && /female|mujer|monica|paulina|helena|laura|elena|google/i.test(v.name))
+    || speechSynthesis.getVoices().find(v => /^es/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
 function say(text) {
   const el = $('subs');
   const full = text || PHRASES[(phraseIdx++) % PHRASES.length];
+  talkUntil = clock.elapsedTime + Math.min(6, 0.4 + full.length * 0.055);
+  speak(full);
   let i = 0;
   el.textContent = ''; el.classList.add('show');
   clearInterval(subsT);
@@ -1057,6 +981,7 @@ function setCall(on) {
   $('callUI').style.display = on ? 'block' : 'none';
   for (const id of ['btnMenu', 'btnCall']) $(id).style.display = on ? 'none' : 'flex';
   $('dock').style.display = on ? 'none' : 'flex';
+  document.body.classList.toggle('incall', on);
   if (on) $('panel').classList.add('closed');
   controls.enabled = !on;
   walk.target = null; marker.visible = false;
@@ -1134,21 +1059,166 @@ function resetSceneCamera() {
   controls.update();
 }
 
-/* ==================== UI DE ANIMACIONES ==================== */
-for (const [name, a] of Object.entries(ACTIONS)) {
-  const b = document.createElement('button');
-  b.textContent = a.e + ' ' + a.label;
-  b.onclick = () => play(name);
-  $('actions').appendChild(b);
+/* ==================== MENÚ DE ANIMACIONES ==================== */
+function buildMenu() {
+  const box = $('actions');
+  box.innerHTML = '';
+  const q = normalizarBusqueda($('animSearch').value);
+  for (const cat of CATEGORIAS) {
+    const items = ANIMACIONES.filter(a => a.cat === cat && (!q || normalizarBusqueda(a.label + ' ' + a.id).includes(q)));
+    if (cat === 'Poses' && (!q || 'de pie levantarse'.includes(q))) items.push({ id: '__pie', e: '🧍', label: 'De pie' });
+    if (!items.length) continue;
+    const h = document.createElement('h4'); h.textContent = cat; box.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'grid';
+    for (const a of items) {
+      const b = document.createElement('button');
+      b.textContent = a.e + ' ' + a.label; b.dataset.act = a.id;
+      b.onclick = () => lanzar(a.id);
+      grid.appendChild(b);
+    }
+    box.appendChild(grid);
+  }
+  $('animCount').textContent = ANIMACIONES.length;
+}
+const normalizarBusqueda = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function lanzar(id) {
+  if (id === '__pie') { setPose(null); return; }
+  if (POSES[id]) { setPose(poseSt.cur === id ? null : id); return; }
+  play(id);
+}
+$('animSearch').oninput = buildMenu;
+buildMenu();
+for (const a of ANIMACIONES) {
   for (const box of ['dock', 'reactions']) {
-    if (box === 'reactions' && ['saltar', 'girar', 'bailar', 'estirar'].includes(name)) continue;
+    if (box === 'reactions' && (a.pose || ['saltar', 'girar', 'bailar', 'estirar'].includes(a.id))) continue;
     const r = document.createElement('button');
-    r.textContent = a.e; r.title = a.label; r.dataset.act = name;
-    r.onclick = () => play(name);
+    r.textContent = a.e; r.title = a.label; r.dataset.act = a.id;
+    r.onclick = () => lanzar(a.id);
     $(box).appendChild(r);
   }
 }
+{ const r = document.createElement('button'); r.textContent = '🧍'; r.title = 'De pie'; r.dataset.act = '__pie'; r.onclick = () => lanzar('__pie'); $('dock').appendChild(r); }
 $('togAuto').onchange = e => { autoMode = e.target.checked; };
+
+/* ==================== CEREBRO (IA) Y COLA DE ÓRDENES ==================== */
+const cerebro = new Cerebro();
+cerebro.entrenar((e, l) => { $('chatInput').placeholder = `Entrenando su cerebro… ${Math.round(e / 70 * 100)}%`; })
+  .then(() => { $('chatInput').placeholder = 'Dile algo a Aiko… (ej: agáchate de espaldas)'; });
+
+const cola = [];          // pasos pendientes
+let pasoActual = null;
+function camHeading() { return Math.atan2(camera.position.x - root.pos.x, camera.position.z - root.pos.z); }
+function screenDir(lado) {   // dirección de pantalla izquierda/derecha en el suelo
+  const fw = new THREE.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize();
+  const rt = new THREE.Vector3(-fw.z, 0, fw.x);
+  return lado === 'izq' ? rt.negate() : rt;
+}
+function empezarPaso(p) {
+  p.t0 = clock.elapsedTime;
+  switch (p.t) {
+    case 'anim': p.n = 0; play(p.id); p.fin = ACTIONS[p.id].dur - 0.35; break;
+    case 'pose': setPose(p.id); break;
+    case 'decir': say(p.texto); play('hablar'); break;
+    case 'parar':
+      cola.length = 0; walk.target = null; walk.face = null; marker.visible = false;
+      for (const q of playing) q.t = Math.max(q.t, ACTIONS[q.name].dur - 0.4);
+      break;
+    case 'orientar': {
+      p.posePrev = poseSt.cur; if (poseSt.cur) setPose(null);
+      const h = camHeading();
+      const dirH = d => Math.atan2(d.x, d.z);
+      walk.face = p.modo === 'espaldas' ? h + Math.PI : p.modo === 'frente' ? h
+        : p.modo === 'izq' ? dirH(screenDir('izq')) : p.modo === 'der' ? dirH(screenDir('der')) : h + Math.PI / 2;
+      break;
+    }
+    case 'caminar': case 'venir': case 'alejarse': {
+      setPose(null);
+      let target;
+      if (p.t === 'caminar') {
+        const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
+        const d = p.dir === 'izq' || p.dir === 'der' ? screenDir(p.dir) : p.dir === 'atras' ? fwd.negate() : fwd;
+        target = root.pos.clone().addScaledVector(d, p.dist);
+      } else {
+        const c = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+        const away = root.pos.clone().sub(c).setY(0); const dist = away.length(); away.normalize();
+        target = p.t === 'venir' ? c.clone().addScaledVector(away, Math.min(dist, 1.6)) : root.pos.clone().addScaledVector(away, 2.5);
+      }
+      target.x = THREE.MathUtils.clamp(target.x, -8.5, 8.5); target.z = THREE.MathUtils.clamp(target.z, -8.5, 8.5);
+      walk.target = target; walk.forceRun = !!p.correr;
+      marker.position.set(target.x, 0.006, target.z); marker.visible = true;
+      break;
+    }
+  }
+}
+function pasoTerminado(p, el) {
+  switch (p.t) {
+    case 'anim':
+      if (el >= p.fin) { if (++p.n < (p.veces || 1)) { p.t0 = clock.elapsedTime; const i = playing.findIndex(q => q.name === p.id); if (i >= 0) playing.splice(i, 1); play(p.id); return false; } return true; }
+      return false;
+    case 'pose': return el > 1.0;
+    case 'decir': return el > 1.2;
+    case 'orientar':
+      if (walk.face == null) { if (p.posePrev) setPose(p.posePrev); return true; }
+      return el > 4;
+    case 'caminar': case 'venir': case 'alejarse':
+      if (!walk.target && walk.speed < 0.15) { walk.forceRun = false; return true; }
+      return el > 25;
+    default: return true;
+  }
+}
+function runQueue(dt) {
+  if (!pasoActual && cola.length) { pasoActual = cola.shift(); empezarPaso(pasoActual); }
+  if (pasoActual && pasoTerminado(pasoActual, clock.elapsedTime - pasoActual.t0)) pasoActual = null;
+}
+function ordenar(texto) {
+  texto = texto.trim();
+  if (!texto) return;
+  addChat('tu', texto);
+  if (!cerebro.listo) { say('Dame un segundo, estoy despertando… 😴'); return; }
+  const { pasos, respuesta } = cerebro.entender(texto);
+  if (pasos.some(p => p.t === 'parar')) { cola.length = 0; pasoActual = null; }
+  else if (pasos.length) { cola.length = 0; if (pasoActual && pasoActual.t === 'orientar') walk.face = null; pasoActual = null; walk.target = null; marker.visible = false; }
+  cola.push(...pasos);
+  if (respuesta) { say(respuesta); addChat('aiko', respuesta); }
+  if (!pasos.length && !respuesta) play('encoger');
+  nextAuto = 8;
+}
+window.ordenar = ordenar;
+
+/* ---------- chat ---------- */
+function addChat(quien, texto) {
+  const log = $('chatLog');
+  const d = document.createElement('div'); d.className = 'msg ' + quien; d.textContent = texto;
+  log.appendChild(d);
+  while (log.children.length > 6) log.firstChild.remove();
+  log.classList.add('show'); clearTimeout(addChat.t);
+  addChat.t = setTimeout(() => log.classList.remove('show'), 7000);
+}
+$('chatForm').onsubmit = e => { e.preventDefault(); ordenar($('chatInput').value); $('chatInput').value = ''; if (IS_MOBILE) $('chatInput').blur(); };
+$('btnVoz').classList.toggle('on', voiceOn);
+$('btnVoz').onclick = () => {
+  voiceOn = !voiceOn; localStorage.setItem('aikoVoz', voiceOn ? '1' : '0');
+  $('btnVoz').classList.toggle('on', voiceOn); $('btnVoz').textContent = voiceOn ? '🔊' : '🔈';
+  if (voiceOn) speak('¡Ahora puedo hablar!');
+};
+$('btnVoz').textContent = voiceOn ? '🔊' : '🔈';
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $('btnMicChat').style.display = 'none';
+else {
+  const rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.maxAlternatives = 1;
+  let escuchando = false;
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    $('chatInput').value = r[0].transcript;
+    if (r.isFinal) { ordenar(r[0].transcript); $('chatInput').value = ''; }
+  };
+  rec.onend = () => { escuchando = false; $('btnMicChat').classList.remove('on'); };
+  rec.onerror = () => { escuchando = false; $('btnMicChat').classList.remove('on'); };
+  $('btnMicChat').onclick = () => {
+    if (escuchando) { rec.stop(); return; }
+    try { rec.start(); escuchando = true; $('btnMicChat').classList.add('on'); toast('Te escucho… 🎤', 2000); } catch (e) {}
+  };
+}
 
 /* ==================== INTERACCIÓN ==================== */
 const raycaster = new THREE.Raycaster();
@@ -1243,10 +1313,15 @@ function animate() {
     walk.armK = { L: 1 - busy.L, R: 1 - busy.R };
     walkLayer(dt, time);
     const wk = walk.armW || 0;
-    for (const s of ['L', 'R']) armFree[s] = (1 - busy[s]) * (1 - wk);
-    baseLayer(dt, time, Math.min(armFree.L, armFree.R));
+    const pw = poseWeight();
+    for (const s of ['L', 'R']) { armFree[s] = (1 - busy[s]) * (1 - wk) * (1 - pw); poseArmK[s] = 1 - busy[s]; }
+    if (walk.w > 0.3 && poseSt.cur) setPose(null);
+    baseLayer(dt, time, Math.min(armFree.L, armFree.R) * (1 - pw));
+    poseLayer(dt, time);
+    runQueue(dt);
+    if (time < talkUntil) talkMouth(time, 1);
 
-    if (autoMode && walk.w < 0.1 && !walk.target) {
+    if (autoMode && walk.w < 0.1 && !walk.target && !poseSt.cur && !cola.length && walk.face == null) {
       nextAuto -= dt;
       if (nextAuto <= 0 && playing.length === 0) {
         const pool = call.on ? CALL_POOL : AUTO_POOL;
@@ -1260,10 +1335,10 @@ function animate() {
       const p = playing[i], a = ACTIONS[p.name];
       p.t += dt;
       if (p.t >= a.dur) { playing.splice(i, 1); continue; }
-      a.fn(p.t, env(p.t, a.dur));
+      a.fn(p.t, env(p.t, a.dur), A);
     }
     gazeLayer(dt, time);
-    for (const b of document.querySelectorAll('#dock button, #reactions button')) b.classList.toggle('on', playing.some(p => p.name === b.dataset.act));
+    for (const b of document.querySelectorAll('#dock button, #reactions button, #actions button')) b.classList.toggle('on', playing.some(p => p.name === b.dataset.act) || poseSt.cur === b.dataset.act);
 
     applyPose();
     applyBodyScale();
