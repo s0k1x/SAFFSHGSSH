@@ -51,6 +51,8 @@
   #panel h3{margin:0 0 8px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:.55;font-weight:600}
   #panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:7px 0}
   #panel input[type=range]{width:130px;accent-color:var(--accent)}
+  #panel select{background:rgba(255,255,255,0.08);color:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px}
+  #panel select option{color:#000}
   #panel input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
   #panel hr{border:none;border-top:1px solid var(--line);margin:14px 0}
   #panel .tip{opacity:.5;font-size:11.5px;margin-top:6px}
@@ -187,6 +189,7 @@
   <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
   <label><span>Ropa</span><input id="togClothes" type="checkbox" checked></label>
   <label><span>Partículas</span><input id="togFx" type="checkbox" checked></label>
+  <label><span>Calidad gráfica</span><select id="selCalidad"><option value="baja">Baja (rápida)</option><option value="media">Media</option><option value="alta">Alta (realista)</option></select></label>
 </div>
 
 <div id="chatLog"></div>
@@ -235,6 +238,7 @@ import { Cerebro } from './ia/cerebro.js';
 import { Mente } from './ia/mente.js';
 import { crearCasa, crearProps } from './escena/casa.js';
 import { crearNav } from './escena/nav.js';
+import { crearRender, pielRealista } from './escena/render.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -266,6 +270,8 @@ controls.maxDistance = 13;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
 controls.rotateSpeed = IS_MOBILE ? 0.7 : 0.9;
+
+const R = crearRender(renderer, scene, camera, { movil: IS_MOBILE });
 
 /* ==================== LUCES ==================== */
 const key = new THREE.DirectionalLight(0xffe9d8, 2.5);
@@ -419,6 +425,8 @@ MATS.hair.onBeforeCompile = (sh) => {
     gl_Position = projectionMatrix * mvPosition;`);
 };
 
+pielRealista(MATS.skin);
+
 function applyMaterial(obj) {
   const n = obj.name || '';
   let key = null;
@@ -431,7 +439,10 @@ function applyMaterial(obj) {
   else if (n === 'Bra' || n.startsWith('Underwear')) key = 'clothes';
   else if (/TearLine|EyeOEM3Dlusion/.test(n)) { obj.visible = false; return; } // capas grises opacas sobre los ojos
   if (key) obj.material = MATS[key];
-  else if (obj.material && obj.material.isMeshStandardMaterial) obj.material.envMapIntensity = 0.9; // ojos
+  else if (obj.material && obj.material.isMeshStandardMaterial) {   // ojos: aspecto húmedo
+    obj.material.envMapIntensity = 1.1; obj.material.roughness = Math.min(obj.material.roughness, 0.2);
+    if (obj.material.isMeshPhysicalMaterial) { obj.material.clearcoat = 1; obj.material.clearcoatRoughness = 0.04; }
+  }
   if (key === 'lashes') { obj.castShadow = false; obj.renderOrder = 2; }
 }
 
@@ -515,6 +526,8 @@ $('sHip').oninput = e => { params.hip = +e.target.value; };
 $('sBounce').oninput = e => { params.bounce = +e.target.value; };
 $('togClothes').onchange = e => clothesMeshes.forEach(m => m.visible = e.target.checked);
 $('togFx').onchange = e => { fx.visible = e.target.checked; };
+$('selCalidad').value = R.calidad;
+$('selCalidad').onchange = e => R.setCalidad(e.target.value);
 $('btnMenu').onclick = () => $('panel').classList.toggle('closed');
 
 let toastT = 0;
@@ -1212,6 +1225,8 @@ function actualizarProp() {
 function rutina(id) {
   const O = casa.objetos;
   const ir = (o, correr) => [{ t: 'irA', x: o.punto.x, z: o.punto.z, correr }, { t: 'orientarH', h: o.mira }];
+  const sentarse = o => [{ t: 'sentarse', x: o.asientoPos.x, z: o.asientoPos.z }];
+  const levantarse = o => [{ t: 'levantarse', x: o.punto.x, z: o.punto.z }];
   const avisar = (txt, pensado) => mente.inactivoUsuario < 25 ? { t: 'decir', texto: txt } : { t: 'pensar', texto: pensado };
   switch (id) {
     case 'beber': return [
@@ -1223,23 +1238,23 @@ function rutina(id) {
     case 'comer': return [
       avisar(elegirFrase(['Espera, voy a picar algo 🍎', 'Me ha entrado hambre, ahora vuelvo', 'Voy a la cocina un momento']), 'Tengo hambre…'),
       ...ir(O.nevera), { t: 'nevera', v: true }, { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'manzana' }, { t: 'nevera', v: false },
-      ...ir(O.silla), { t: 'pose', id: 'sentadaSilla' }, { t: 'anim', id: 'comer', veces: 3 },
+      ...ir(O.silla), ...sentarse(O.silla), { t: 'anim', id: 'comer', veces: 3 },
       { t: 'necesidad', k: 'hambre', v: 0 }, { t: 'soltar' }, { t: 'decir', texto: elegirFrase(['Mmm, qué rica 🍎', '¡Llena!', 'Estaba buenísima']) },
-      { t: 'esperar', s: 1.5 }, { t: 'pose', id: null }];
+      { t: 'esperar', s: 1.5 }, ...levantarse(O.silla)];
     case 'dormirCama': return [
       avisar('Estoy muy cansada… me voy a la cama 😴', 'Me voy a la cama…'),
       ...ir(O.cama), { t: 'deslizar', x: O.cama.punto.x - 0.3, z: O.cama.punto.z }, { t: 'pose', id: 'tumbada' },
       { t: 'dormir', s: 14 + Math.random() * 10 }, { t: 'anim', id: 'bostezar', veces: 1 }, { t: 'pose', id: null },
       { t: 'deslizar', x: O.cama.punto.x, z: O.cama.punto.z }, { t: 'anim', id: 'estirar', veces: 1 },
       { t: 'decir', texto: elegirFrase(['¡Qué bien he dormido!', 'Buenos días… 🥱', 'Uy, ¿cuánto he dormido?']) }];
-    case 'sofa': return [...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'pensar', texto: elegirFrase(['Qué cómodo es este sofá', 'Un ratito de descanso', 'Ahhh…']) },
-      { t: 'esperar', s: 8 + Math.random() * 8 }, { t: 'pose', id: null }];
+    case 'sofa': return [...ir(O.sofa), ...sentarse(O.sofa), { t: 'pensar', texto: elegirFrase(['Qué cómodo es este sofá', 'Un ratito de descanso', 'Ahhh…']) },
+      { t: 'esperar', s: 8 + Math.random() * 8 }, ...levantarse(O.sofa)];
     case 'tele': return [
       avisar('Voy a ver un poco la tele 📺', 'A ver qué echan en la tele'),
       ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: true },
-      ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'esperar', s: 5 }, { t: 'anim', id: 'reir', veces: 1 },
+      ...ir(O.sofa), ...sentarse(O.sofa), { t: 'esperar', s: 5 }, { t: 'anim', id: 'reir', veces: 1 },
       { t: 'pensar', texto: elegirFrase(['¡Qué gracioso este programa!', 'Me encanta esta serie', 'Jajaja']) }, { t: 'esperar', s: 6 + Math.random() * 6 },
-      { t: 'pose', id: null }, ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
+      ...levantarse(O.sofa), ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
     case 'teleOff': return [...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
     case 'regar': return [
       avisar('Voy a regar las plantas 🌱', 'Las plantas tienen sed'),
@@ -1247,8 +1262,8 @@ function rutina(id) {
       ...ir(O.planta), { t: 'anim', id: 'regar', veces: 1 }, { t: 'decir', texto: 'Ya está, plantita 🌱' },
       ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
     case 'luz': return [...ir(O.lampara), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'luz' }];
-    case 'leer': return [avisar('Voy a leer un rato 📖', 'Me apetece leer'), ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' },
-      { t: 'anim', id: 'leer', veces: 2 }, { t: 'pensar', texto: elegirFrase(['¡Qué interesante!', 'Este capítulo está genial', 'Uy, qué giro…']) }, { t: 'anim', id: 'leer', veces: 1 }, { t: 'pose', id: null }];
+    case 'leer': return [avisar('Voy a leer un rato 📖', 'Me apetece leer'), ...ir(O.sofa), ...sentarse(O.sofa),
+      { t: 'anim', id: 'leer', veces: 2 }, { t: 'pensar', texto: elegirFrase(['¡Qué interesante!', 'Este capítulo está genial', 'Uy, qué giro…']) }, { t: 'anim', id: 'leer', veces: 1 }, ...levantarse(O.sofa)];
     case 'cafe': return [avisar('Me voy a hacer un café ☕', 'Un cafecito…'), ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'coger', p: 'taza' },
       { t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'beber', veces: 1 }, { t: 'decir', texto: elegirFrase(['Mmm, qué rico ☕', 'Ahora sí me he despertado', 'Café, mi mejor amigo']) },
       ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
@@ -1263,8 +1278,8 @@ function rutina(id) {
         { t: 'decir', texto: '¡Todo limpio! ✨' }, ...ir(O.encimera), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'soltar' }];
     }
     case 'consola': return [avisar('¡Voy a echar una partida! 🎮', 'Una partidita…'), ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: true },
-      ...ir(O.sofa), { t: 'pose', id: 'sentadaSilla' }, { t: 'anim', id: 'jugarConsola', veces: 2 }, { t: 'anim', id: 'aplaudir', veces: 1 },
-      { t: 'decir', texto: elegirFrase(['¡He ganado! 🏆', 'Uf, casi…', '¡Nuevo récord!']) }, { t: 'pose', id: null }, ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
+      ...ir(O.sofa), ...sentarse(O.sofa), { t: 'anim', id: 'jugarConsola', veces: 2 }, { t: 'anim', id: 'aplaudir', veces: 1 },
+      { t: 'decir', texto: elegirFrase(['¡He ganado! 🏆', 'Uf, casi…', '¡Nuevo récord!']) }, ...levantarse(O.sofa), ...ir(O.tele), { t: 'anim', id: 'alcanzar', veces: 1 }, { t: 'tele', v: false }];
     case 'movil': return [{ t: 'anim', id: 'movil', veces: 2 }, { t: 'pensar', texto: elegirFrase(['Jajaja, qué vídeo más gracioso', 'A ver qué hay de nuevo…', 'Me ha escrito una amiga']) }];
     case 'mensaje': return [{ t: 'anim', id: 'escribir', veces: 1 }, { t: 'pensar', texto: 'Enviado ✅' }];
     case 'selfie': return [{ t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'selfie', veces: 1 }, { t: 'decir', texto: elegirFrase(['¡Esta sale genial! 📸', 'Otra… ¡perfecta!', '¡Clic! 📸']) }];
@@ -1339,6 +1354,8 @@ const normalizarBusqueda = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ
 function lanzar(id) {
   usuario('orden');
   if (id === '__pie') { setPose(null); return; }
+  // poses que necesitan un mueble: va hasta él
+  if (id === 'sentadaSilla' || id === 'tumbada') { cola.length = 0; pasoActual = null; cola.push({ t: 'rutina', id: id === 'tumbada' ? 'dormirCama' : 'sofa' }); return; }
   if (POSES[id]) { setPose(poseSt.cur === id ? null : id); return; }
   play(id);
   if (call.on && id === 'hablar') say();
@@ -1386,6 +1403,8 @@ function empezarPaso(p) {
     case 'soltar': soltar(); break;
     case 'necesidad': mente.n[p.k] = p.v; break;
     case 'deslizar': p.from = root.pos.clone(); p.to = new THREE.Vector3(p.x, 0, p.z); break;
+    case 'sentarse': setPose('sentadaSilla'); p.from = root.pos.clone(); p.to = new THREE.Vector3(p.x, 0, p.z); break;
+    case 'levantarse': setPose(null); p.from = root.pos.clone(); p.to = new THREE.Vector3(p.x, 0, p.z); break;
     case 'esperar': break;
     case 'dormir': dormida = true; think('Zzz… 💤'); break;
     case 'irA': {
@@ -1439,6 +1458,7 @@ function pasoTerminado(p, el) {
     case 'nevera': return el > 0.6;
     case 'orientarH': return walk.face == null || el > 4;
     case 'deslizar': { const f = Math.min(1, el / 0.8); root.pos.lerpVectors(p.from, p.to, sm(f)); return f >= 1; }
+    case 'sentarse': case 'levantarse': { const f = Math.min(1, el / 1.0); root.pos.lerpVectors(p.from, p.to, sm(f)); return f >= 1; }
     case 'esperar': return el > p.s;
     case 'dormir':
       if (!dormida) return true;
@@ -1696,7 +1716,7 @@ function animate() {
     pa.needsUpdate = true;
   }
 
-  renderer.render(scene, camera);
+  R.render(simTime);
   frameCount++;
   if (performance.now() - lastFps > 1000) {
     $('fps').textContent = frameCount + ' fps';
@@ -1708,7 +1728,7 @@ animate();
 function onResize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  R.setSize();
 }
 addEventListener('resize', onResize);
 addEventListener('orientationchange', () => setTimeout(onResize, 300));

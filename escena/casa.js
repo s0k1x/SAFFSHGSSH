@@ -139,7 +139,8 @@ export function crearCasa(scene) {
   };
   silla(2.9, 0.05, Math.PI);           // mira hacia la mesa (-Z)
   silla(2.9, -1.25, 0);
-  objetos.silla = { punto: new THREE.Vector3(2.9, 0, -0.3), mira: Math.PI, asiento: 0.48 };
+  // punto = donde se coloca de pie (delante); asientoPos = donde queda la cadera al sentarse
+  objetos.silla = { punto: new THREE.Vector3(2.9, 0, -0.38), asientoPos: new THREE.Vector3(2.9, 0, 0.04), mira: Math.PI };
 
   // ---------- SALÓN: sofá mirando a la tele (de lado para la cámara) ----------
   const sofa = new THREE.Group();
@@ -150,7 +151,7 @@ export function crearCasa(scene) {
   sofa.add(at(box(0.14, 0.38, 0.38, M.cushion, 0.07), -0.12, 0.66, 0.55));
   sofa.position.set(-1.25, 0, -3.1);
   casa.add(sofa); obstaculos.push(sofa);
-  objetos.sofa = { grupo: sofa, punto: new THREE.Vector3(-0.85, 0, -3.1), mira: Math.PI / 2, asiento: 0.5 };
+  objetos.sofa = { grupo: sofa, punto: new THREE.Vector3(-0.66, 0, -3.1), asientoPos: new THREE.Vector3(-1.1, 0, -3.1), mira: Math.PI / 2 };
 
   // mueble de la tele + tele
   const tv = new THREE.Group();
