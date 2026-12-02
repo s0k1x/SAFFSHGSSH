@@ -8,7 +8,7 @@ export default {
       arm(s, { palm: 0.4 }, k);
       fingers(s, 0.45, k);
       // manos dentro del fregadero, a la altura de la encimera
-      ik(s, 'raiz', [SIDE(s) * (0.11 + (s === 'R' ? v : -v * 0.5) * 0.04), 0.9, 0.42 + (s === 'R' ? v * 0.04 : 0)], k, null, [0, -0.4, 1]);
+      ik(s, 'raiz', [SIDE(s) * (0.11 + (s === 'R' ? v : -v * 0.5) * 0.04), 0.93, 0.3 + (s === 'R' ? v * 0.03 : 0)], k, null, [0, -0.4, 1]);
     }
     rot('Spine02', 0.18, 0, 0, k); rot('Head', 0.4, 0, 0, k);
   }

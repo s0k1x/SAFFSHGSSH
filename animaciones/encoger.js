@@ -10,7 +10,7 @@ export default {
       arm(s, { palm: 0.9 }, k);
       fingers(s, 0.1, k);
       // codos pegados, antebrazos hacia fuera y palmas hacia arriba
-      ik(s, 'raiz', [SIDE(s) * 0.36, 1.0, 0.18], k, [SIDE(s) * 0.3, -1, -0.5], [SIDE(s) * 0.7, 0.1, 0.7]);
+      ik(s, 'raiz', [SIDE(s) * 0.3, 1.04, 0.1], k, [SIDE(s) * 0.2, -1, -0.6], [SIDE(s) * 0.8, 0.2, 0.6]);
     }
     rot('Head', 0, 0, 0.18, k);
     morph('browUp', 0.9 * k); morph('pucker', 0.3 * k);

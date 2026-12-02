@@ -7,7 +7,7 @@ export default {
     for (const s of ['L', 'R']) {
       arm(s, { palm: 0.2, hand: v * 0.6 }, k);
       fingers(s, 0.05, k);
-      ik(s, 'raiz', [SIDE(s) * 0.24, 1.0, 0.25], k, null, [0, -0.6 + v * 0.3, 1]);
+      ik(s, 'raiz', [SIDE(s) * 0.19, 1.0, 0.18], k, null, [0, -0.6 + v * 0.3, 1]);
     }
     morph('pucker', 0.3 * k);
   }
