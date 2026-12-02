@@ -64,6 +64,7 @@ const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 export function crearCasa(scene) {
   const casa = new THREE.Group(); casa.name = 'casa';
   const objetos = {};
+  const obstaculos = [];   // muebles que no se pueden atravesar
 
   // ---------- suelos de cada zona ----------
   const rug = (w, d, mat, x, z, round = false) => {
@@ -83,11 +84,11 @@ export function crearCasa(scene) {
   for (const z of [-0.35, 0.35]) cama.add(at(box(0.32, 0.12, 0.55, M.pillow, 0.06), -0.78, 0.6, z));
   for (const [x, z] of [[-1, -0.7], [-1, 0.7], [1, -0.7], [1, 0.7]]) cama.add(at(box(0.08, 0.12, 0.08, M.woodDark, 0.01), x, 0.06, z));
   cama.position.set(-3.4, 0, -1.6);
-  casa.add(cama);
+  casa.add(cama); obstaculos.push(cama);
   objetos.cama = { grupo: cama, alto: 0.54, punto: new THREE.Vector3(-2.15, 0, -1.6), mira: Math.PI / 2 };  // a los pies, de espaldas a la cama
 
   // mesita + lámpara
-  const mesita = at(box(0.45, 0.5, 0.42, M.wood), -4.2, 0.25, -0.55); casa.add(mesita);
+  const mesita = at(box(0.45, 0.5, 0.42, M.wood), -4.2, 0.25, -0.55); casa.add(mesita); obstaculos.push(mesita);
   const lampara = new THREE.Group();
   lampara.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.32, 16), M.steel), 0, 0.16, 0));
   const shade = at(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.2, 24, 1, true), M.lampShade), 0, 0.38, 0);
@@ -105,7 +106,7 @@ export function crearCasa(scene) {
   cocina.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.28, 12), M.steel), 0.3, 1.04, -0.18));  // grifo
   cocina.add(at(box(0.5, 0.02, 0.38, M.steel, 0.01), 0.3, 0.9, 0.02));                                        // fregadero
   cocina.position.set(3.0, 0, -3.0);
-  casa.add(cocina);
+  casa.add(cocina); obstaculos.push(cocina);
   objetos.encimera = { grupo: cocina, punto: new THREE.Vector3(3.3, 0, -2.25), mira: Math.PI };
 
   // frigorífico con puerta que se abre (bisagra en su lado izquierdo)
@@ -120,7 +121,7 @@ export function crearCasa(scene) {
   nevera.add(puertaPivot);
   for (const [y, c] of [[0.5, 0x8fd18f], [0.9, 0xf2c14e], [1.3, 0xe86a6a]]) nevera.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: c })), (Math.random() - 0.5) * 0.3, y, 0.15));
   nevera.position.set(4.45, 0, -3.0);
-  casa.add(nevera);
+  casa.add(nevera); obstaculos.push(nevera);
   objetos.nevera = { grupo: nevera, puerta: puertaPivot, inside, abierta: 0, objetivo: 0, punto: new THREE.Vector3(4.35, 0, -2.05), mira: Math.PI };
 
   // mesa con dos sillas
@@ -128,17 +129,17 @@ export function crearCasa(scene) {
   mesa.add(at(box(1.1, 0.05, 0.75, M.wood, 0.015), 0, 0.74, 0));
   for (const [x, z] of [[-0.48, -0.32], [-0.48, 0.32], [0.48, -0.32], [0.48, 0.32]]) mesa.add(at(box(0.05, 0.72, 0.05, M.wood, 0.01), x, 0.36, z));
   mesa.position.set(2.9, 0, -0.6);
-  casa.add(mesa);
+  casa.add(mesa); obstaculos.push(mesa);
   const silla = (x, z, rotY) => {
     const s = new THREE.Group();
     s.add(at(box(0.44, 0.05, 0.44, M.wood, 0.015), 0, 0.46, 0));
     s.add(at(box(0.44, 0.5, 0.04, M.wood, 0.015), 0, 0.72, -0.2));
     for (const [a, b] of [[-0.19, -0.19], [-0.19, 0.19], [0.19, -0.19], [0.19, 0.19]]) s.add(at(box(0.04, 0.45, 0.04, M.wood, 0.01), a, 0.225, b));
-    s.position.set(x, 0, z); s.rotation.y = rotY; casa.add(s); return s;
+    s.position.set(x, 0, z); s.rotation.y = rotY; casa.add(s); obstaculos.push(s); return s;
   };
   silla(2.9, 0.05, Math.PI);           // mira hacia la mesa (-Z)
   silla(2.9, -1.25, 0);
-  objetos.silla = { punto: new THREE.Vector3(2.9, 0, 0.12), mira: Math.PI, asiento: 0.48 };
+  objetos.silla = { punto: new THREE.Vector3(2.9, 0, -0.3), mira: Math.PI, asiento: 0.48 };
 
   // ---------- SALÓN: sofá mirando a la tele (de lado para la cámara) ----------
   const sofa = new THREE.Group();
@@ -148,7 +149,7 @@ export function crearCasa(scene) {
   for (const z of [-0.45, 0.45]) sofa.add(at(box(0.62, 0.14, 0.86, M.sofa, 0.06), 0.08, 0.47, z)); // cojines asiento
   sofa.add(at(box(0.14, 0.38, 0.38, M.cushion, 0.07), -0.12, 0.66, 0.55));
   sofa.position.set(-1.25, 0, -3.1);
-  casa.add(sofa);
+  casa.add(sofa); obstaculos.push(sofa);
   objetos.sofa = { grupo: sofa, punto: new THREE.Vector3(-0.85, 0, -3.1), mira: Math.PI / 2, asiento: 0.5 };
 
   // mueble de la tele + tele
@@ -162,7 +163,7 @@ export function crearCasa(scene) {
   tv.add(pantalla);
   const tvLuz = new THREE.PointLight(0x88aaff, 0, 3.5, 1.5); tvLuz.position.set(-0.5, 0.85, 0); tv.add(tvLuz);
   tv.position.set(1.35, 0, -3.1);
-  casa.add(tv);
+  casa.add(tv); obstaculos.push(tv);
   objetos.tele = { grupo: tv, pantalla, tvCanvas, tvTex, tvLuz, on: false, punto: new THREE.Vector3(0.75, 0, -3.1), mira: Math.PI / 2 };
 
   // ---------- plantas ----------
@@ -177,13 +178,15 @@ export function crearCasa(scene) {
       l.rotation.set(Math.sin(a) * 0.6, a, Math.cos(a) * 0.6);
       l.castShadow = true; p.add(l);
     }
-    p.position.set(x, 0, z); casa.add(p); return p;
+    p.position.set(x, 0, z); casa.add(p); obstaculos.push(p); return p;
   };
   const planta1 = planta(-2.35, -3.9, 1.4);
   planta(1.85, -1.95, 1.0);
   planta(-4.5, -2.9, 1.1);
   objetos.planta = { grupo: planta1, punto: new THREE.Vector3(-2.35, 0, -3.25), mira: Math.PI };
 
+  objetos.alfombra = { punto: new THREE.Vector3(0.05, 0, -2.2), mira: 0 };
+  objetos.mesita = { punto: new THREE.Vector3(-3.7, 0, -0.2), mira: -Math.PI / 2 - 0.5 };
   scene.add(casa);
 
   // ---------- animación de los objetos ----------
@@ -232,7 +235,7 @@ export function crearCasa(scene) {
     }
     return new THREE.Vector3(0, 0, 0.5);
   }
-  return { casa, objetos, update, tele, lamparaOn, nevera: abrirNevera, puntoLibre };
+  return { casa, objetos, obstaculos, update, tele, lamparaOn, nevera: abrirNevera, puntoLibre };
 }
 
 // ---------- objetos que puede llevar en la mano ----------
@@ -255,6 +258,31 @@ export function crearProps(scene) {
   const pico = at(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0x45b36b })), 0.09, 0.04, 0);
   pico.rotation.z = -1.0; regadera.add(pico);
   props.regadera = regadera;
+
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
+  const movil = new THREE.Group();
+  movil.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.009), mat(0x1b1d24, { roughness: 0.25, metalness: 0.4 })));
+  movil.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.138), new THREE.MeshBasicMaterial({ color: 0x8fb8ff })), 0, 0, 0.0047));
+  props.movil = movil;
+  const libro = new THREE.Group();
+  libro.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.03), mat(0xb8425a)));
+  libro.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.21, 0.032), mat(0xf6f0e2)), 0.006, 0, 0));
+  props.libro = libro;
+  const espatula = new THREE.Group();
+  espatula.add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), mat(0x6b4a33)));
+  espatula.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.006), mat(0x2b2b2b)), 0, -0.14, 0));
+  props.espatula = espatula;
+  const escoba = new THREE.Group();
+  escoba.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 10), mat(0xc9a36b)), 0, -0.35, 0));
+  escoba.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.05), mat(0xe0b33c, { roughness: 0.9 })), 0, -1.0, 0));
+  props.escoba = escoba;
+  const taza = new THREE.Group();
+  taza.add(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.08, 20), mat(0xffffff, { roughness: 0.3 })));
+  const asaT = at(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 16), mat(0xffffff)), 0.04, 0, 0); taza.add(asaT);
+  props.taza = taza;
+  const mando = new THREE.Group();
+  mando.add(new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.035, 0.07, 2, 0.015), mat(0x2b2f3a)));
+  props.mando = mando;
 
   for (const k in props) { props[k].visible = false; props[k].traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(props[k]); }
   return props;
