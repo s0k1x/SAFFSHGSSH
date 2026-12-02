@@ -9,8 +9,8 @@ export default {
     const g = Math.sin(t * 2.2) * 0.5 + 0.5;
     // manos que gesticulan delante del cuerpo (sin tocarlo)
     arm('R', { palm: 0.4 + g * 0.6 }, k); arm('L', { palm: 0.4 }, k);
-    ik('R', 'raiz', [SIDE('R') * (0.16 + g * 0.06), 1.02 + g * 0.08, 0.2], k, null, [-SIDE('R') * 0.3, 0.3, 1]);
-    ik('L', 'raiz', [SIDE('L') * (0.18 + (1 - g) * 0.04), 0.98 + (1 - g) * 0.05, 0.17], k, null, [-SIDE('L') * 0.3, 0.2, 1]);
+    ik('R', 'raiz', [SIDE('R') * (0.16 + g * 0.06), 1.14 + g * 0.08, 0.26], k, null, [-SIDE('R') * 0.3, 0.3, 1]);
+    ik('L', 'raiz', [SIDE('L') * (0.18 + (1 - g) * 0.04), 1.1 + (1 - g) * 0.05, 0.24], k, null, [-SIDE('L') * 0.3, 0.2, 1]);
     fingers('R', 0.2 + g * 0.2, k); fingers('L', 0.3, k);
   }
 };
