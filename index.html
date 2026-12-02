@@ -2,118 +2,177 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Prototipo 3D - Modelo Real + Física</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Aiko 3D</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#0c090b;font-family:system-ui,sans-serif;color:#eee}
-  #ui{
-    position:absolute;top:14px;left:14px;
-    background:rgba(0,0,0,0.82);backdrop-filter:blur(16px);
-    padding:16px 18px;border-radius:16px;font-size:13px;line-height:1.7;
-    user-select:none;max-width:280px;border:1px solid rgba(255,255,255,0.09);
-    box-shadow:0 12px 40px rgba(0,0,0,0.5);z-index:10;
+  :root{
+    --accent:#ff7a9a; --accent2:#ffb0c0; --glass:rgba(18,12,16,0.72); --line:rgba(255,255,255,0.1);
+    --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+    --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   }
-  #ui b{font-size:14.5px;letter-spacing:0.4px;display:block;margin-bottom:6px}
-  #ui label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0}
-  #ui input[type=range]{width:125px;accent-color:#ff7a9a}
-  #ui hr{border:none;border-top:1px solid rgba(255,255,255,0.12);margin:12px 0}
-  #ui button{
-    width:100%;padding:8px 0;margin-top:6px;border:none;border-radius:8px;
-    background:#ff7a9a;color:#111;font-weight:600;cursor:pointer;font-size:13px;
-  }
-  #ui button:hover{background:#ff92ad}
-  #mode{margin-top:4px;font-size:12.5px}
-  #hint{
-    position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
-    font-size:12px;opacity:0.55;background:rgba(0,0,0,0.55);
-    padding:7px 16px;border-radius:24px;pointer-events:none;z-index:10;
-  }
-  #loading{
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    background:#0c090b;z-index:100;font-size:16px;flex-direction:column;gap:12px;
-  }
-  #loading .bar{
-    width:220px;height:6px;background:#222;border-radius:4px;overflow:hidden;
-  }
-  #loading .fill{
-    height:100%;width:0%;background:linear-gradient(90deg,#ff7a9a,#ffb0c0);transition:width 0.2s;
-  }
-  #fps{position:absolute;top:14px;right:14px;font-size:11px;opacity:0.35;z-index:10}
-  #ui{max-height:calc(100vh - 28px);overflow-y:auto}
-  #actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
-  #ui button.act{margin:0;padding:6px 4px;background:rgba(255,255,255,0.08);color:#eee;font-weight:500;font-size:12px}
-  #ui button.act:hover{background:rgba(255,122,154,0.35)}
-  #btnCall{background:#3ddc84 !important;margin-top:10px !important}
-  #btnCall:hover{background:#5ae89a !important}
-  /* ---- videollamada ---- */
-  #callUI{position:absolute;inset:0;z-index:20;pointer-events:none;display:none}
-  #callUI .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.55) 100%)}
-  #callTop{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
-    background:rgba(0,0,0,0.45);backdrop-filter:blur(10px);padding:8px 16px;border-radius:24px;font-size:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;height:100dvh;overflow:hidden;color:#eee;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 35%,#3a2230 0%,#1b1117 45%,#0a0709 100%);
+    overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;touch-action:none;outline:none}
+  button{font-family:inherit;color:inherit}
+
+  /* ---------- carga ---------- */
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    z-index:100;background:inherit;transition:opacity .6s}
+  #loading.hide{opacity:0;pointer-events:none}
+  #loading .ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,0.08);border-top-color:var(--accent);
+    animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loading .bar{width:200px;height:4px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden}
+  #loading .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  #loadPct{font-size:12px;opacity:.6;font-variant-numeric:tabular-nums}
+
+  /* ---------- barra superior ---------- */
+  .fab{position:fixed;z-index:15;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:transform .15s,background .2s}
+  .fab:active{transform:scale(0.92)}
+  #btnMenu{top:calc(14px + var(--sat));left:calc(14px + var(--sal))}
+  #btnCall{top:calc(14px + var(--sat));right:calc(14px + var(--sar));width:auto;padding:0 16px;border-radius:23px;
+    font-size:14px;font-weight:600;gap:8px;background:rgba(61,220,132,0.9);color:#06130b;border:none}
+  #fps{position:fixed;top:calc(68px + var(--sat));right:calc(18px + var(--sar));font-size:10px;opacity:.3;z-index:10}
+
+  /* ---------- panel ---------- */
+  #panel{position:fixed;z-index:14;top:calc(70px + var(--sat));left:calc(14px + var(--sal));width:290px;
+    max-height:calc(100% - 180px - var(--sat) - var(--sab));overflow-y:auto;
+    background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line);border-radius:20px;padding:16px 18px;font-size:13px;line-height:1.6;
+    box-shadow:0 18px 50px rgba(0,0,0,0.45);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+  #panel.closed{transform:translateX(calc(-100% - 30px));opacity:0;pointer-events:none}
+  #panel h3{margin:0 0 8px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:.55;font-weight:600}
+  #panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:7px 0}
+  #panel input[type=range]{width:130px;accent-color:var(--accent)}
+  #panel input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+  #panel hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+  #panel .tip{opacity:.5;font-size:11.5px;margin-top:6px}
+  #actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #actions button{padding:9px 6px;border:none;border-radius:10px;background:rgba(255,255,255,0.07);cursor:pointer;font-size:12.5px;text-align:left}
+  #actions button:hover,#actions button:active{background:rgba(255,122,154,0.32)}
+  #panel .grab{display:none}
+
+  /* ---------- dock de gestos ---------- */
+  #dock{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sab));
+    display:flex;gap:4px;padding:6px;border-radius:30px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+  #dock::-webkit-scrollbar,#reactions::-webkit-scrollbar{display:none}
+  #dock button,#reactions button{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:transparent;
+    font-size:22px;cursor:pointer;transition:transform .15s,background .2s}
+  #dock button:active,#reactions button:active{transform:scale(0.85)}
+  #dock button:hover,#reactions button:hover{background:rgba(255,255,255,0.12)}
+  #dock button.on,#reactions button.on{background:rgba(255,122,154,0.35)}
+
+  #toast{position:fixed;z-index:13;left:50%;bottom:calc(84px + var(--sab));transform:translateX(-50%);
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(10px);padding:8px 16px;border-radius:20px;font-size:12.5px;
+    white-space:nowrap;pointer-events:none;transition:opacity .6s;opacity:0}
+  #toast.show{opacity:.9}
+
+  /* ---------- videollamada ---------- */
+  #callUI{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
+  #callUI .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,0.6) 100%)}
+  #callTop{position:absolute;top:calc(16px + var(--sat));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 16px;border-radius:24px;font-size:14px;white-space:nowrap}
   #callTop .dot{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84;animation:pulse 1.6s infinite}
+  #callTop .q{display:flex;gap:2px;align-items:flex-end;height:12px}
+  #callTop .q i{width:3px;background:#3ddc84;border-radius:1px}
   @keyframes pulse{50%{opacity:0.35}}
-  #callTimer{opacity:0.7;font-variant-numeric:tabular-nums}
-  #selfView{position:absolute;right:20px;bottom:100px;width:200px;height:130px;border-radius:14px;overflow:hidden;
+  #callTimer{opacity:.7;font-variant-numeric:tabular-nums}
+  #speaking{position:absolute;inset:0;border:3px solid #3ddc84;opacity:0;transition:opacity .25s;border-radius:0}
+  #speaking.on{opacity:.55}
+  #subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sab));max-width:min(560px,86%);
+    text-align:center;font-size:17px;line-height:1.35;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,0.55);
+    opacity:0;transition:opacity .3s;text-shadow:0 1px 2px #000}
+  #subs.show{opacity:1}
+  #selfView{position:absolute;right:calc(18px + var(--sar));bottom:calc(150px + var(--sab));width:190px;height:130px;border-radius:16px;overflow:hidden;
     background:#1c1619;border:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;
-    font-size:12px;opacity:0.9;pointer-events:auto}
-  #selfView video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+    font-size:12px;opacity:.95;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,0.5);text-align:center;padding:8px}
+  #selfView video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
   #selfView.live video{display:block}
   #selfView.live span{display:none}
-  #callBar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;align-items:center}
-  #callBar button{width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;font-size:21px;
-    background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);color:#fff}
-  #callBar button:hover{background:rgba(255,255,255,0.28)}
-  #callBar button.off{background:rgba(255,255,255,0.9);color:#111}
-  #callBar #btnHang{background:#e5484d;width:64px;border-radius:26px}
-  #callBar #btnHang:hover{background:#f2555a}
-  #reactions{display:flex;gap:4px;background:rgba(0,0,0,0.4);backdrop-filter:blur(10px);padding:6px;border-radius:28px;margin-left:8px}
-  #reactions button{width:40px;height:40px;font-size:19px;background:transparent}
+  #callBar{position:absolute;bottom:calc(20px + var(--sab));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;
+    gap:12px;pointer-events:auto;align-items:center;width:max-content;max-width:calc(100% - 20px)}
+  #callBtns{display:flex;gap:14px}
+  #callBtns button{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;font-size:22px;
+    background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;transition:transform .15s}
+  #callBtns button:active{transform:scale(0.9)}
+  #callBtns button.off{background:rgba(255,255,255,0.9)}
+  #callBtns #btnHang{background:#e5484d;width:72px;border-radius:28px}
+  #reactions{display:flex;gap:2px;background:rgba(0,0,0,0.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    padding:5px;border-radius:28px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  #reactions button{width:40px;height:40px;font-size:20px}
+
+  /* ---------- móvil ---------- */
+  @media (max-width: 720px){
+    #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:22px 22px 0 0;
+      padding:10px 18px calc(18px + var(--sab));border-bottom:none}
+    #panel.closed{transform:translateY(105%)}
+    #panel .grab{display:block;width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,0.25);margin:0 auto 12px}
+    #panel input[type=range]{width:46%}
+    #actions{grid-template-columns:1fr 1fr 1fr}
+    #actions button{text-align:center;font-size:12px;padding:10px 4px}
+    #selfView{width:96px;height:132px;top:calc(70px + var(--sat));bottom:auto;right:calc(12px + var(--sar));font-size:10px;border-radius:14px}
+    #subs{bottom:calc(150px + var(--sab));font-size:15px}
+    #callBtns button{width:52px;height:52px}
+    #btnCall span{display:none}
+    #btnCall{padding:0;width:46px;border-radius:50%}
+  }
 </style>
 </head>
 <body>
 <div id="loading">
-  <div>Cargando modelo...</div>
+  <div class="ring"></div>
+  <div style="font-size:15px">Cargando a Aiko…</div>
   <div class="bar"><div class="fill" id="loadFill"></div></div>
-  <div id="loadPct" style="font-size:12px;opacity:0.6">0%</div>
+  <div id="loadPct">0%</div>
 </div>
 
-<div id="ui" style="display:none">
-  <b>Personalización</b>
-  <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
-  <label>Peso corporal <input id="sWeight" type="range" min="0.85" max="1.25" step="0.01" value="1.0"></label>
-  <label>Cadera <input id="sHip" type="range" min="0.85" max="1.35" step="0.01" value="1.0"></label>
-  <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
-  <hr>
-  <label style="margin-bottom:8px">
-    <span>Ropa</span>
-    <input id="togClothes" type="checkbox" checked style="width:auto;accent-color:#ff7a9a">
-  </label>
-  <div id="mode">Herramienta: <b>dedo</b></div>
-  <div style="opacity:.55;font-size:11px;margin-top:3px">Click en pechos → física</div>
-  <hr>
-  <b>Animaciones</b>
-  <label style="margin-bottom:4px">
-    <span>Automáticas</span>
-    <input id="togAuto" type="checkbox" checked style="width:auto;accent-color:#ff7a9a">
-  </label>
+<button id="btnMenu" class="fab" title="Menú" style="display:none">☰</button>
+<button id="btnCall" class="fab" title="Videollamada" style="display:none">📹 <span>Videollamada</span></button>
+<div id="fps"></div>
+
+<div id="panel" class="closed">
+  <div class="grab"></div>
+  <h3>Animaciones</h3>
+  <label><span>Gestos automáticos</span><input id="togAuto" type="checkbox" checked></label>
   <div id="actions"></div>
-  <div style="opacity:.55;font-size:11px;margin-top:8px">Click en el suelo o WASD → caminar</div>
-  <button id="btnCall">📹 Videollamada</button>
+  <div class="tip">Toca el suelo para que camine (o WASD / flechas). Si está lejos, corre.</div>
+  <hr>
+  <h3>Personalización</h3>
+  <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
+  <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.2" step="0.01" value="1.0"></label>
+  <label>Cadera <input id="sHip" type="range" min="0.9" max="1.25" step="0.01" value="1.0"></label>
+  <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+  <label><span>Ropa</span><input id="togClothes" type="checkbox" checked></label>
+  <label><span>Partículas</span><input id="togFx" type="checkbox" checked></label>
 </div>
+
+<div id="dock" style="display:none"></div>
+<div id="toast"></div>
 
 <div id="callUI">
   <div class="vignette"></div>
-  <div id="callTop"><span class="dot"></span><b>Aiko</b><span id="callTimer">00:00</span></div>
+  <div id="speaking"></div>
+  <div id="callTop"><span class="dot"></span><b>Aiko</b><span id="callTimer">00:00</span>
+    <span class="q"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:12px"></i></span></div>
   <div id="selfView"><video id="selfVideo" autoplay playsinline muted></video><span>Tu cámara está apagada</span></div>
+  <div id="subs"></div>
   <div id="callBar">
-    <button id="btnMic" title="Micrófono">🎙️</button>
-    <button id="btnCam" class="off" title="Tu cámara">📷</button>
-    <button id="btnHang" title="Colgar">📞</button>
     <div id="reactions"></div>
+    <div id="callBtns">
+      <button id="btnMic" title="Micrófono">🎙️</button>
+      <button id="btnCam" class="off" title="Tu cámara">📷</button>
+      <button id="btnHang" title="Colgar">📞</button>
+    </div>
   </div>
 </div>
-
-<div id="hint" style="display:none">Arrastra para orbitar · Rueda para zoom · Click en el suelo para caminar</div>
-<div id="fps"></div>
 
 <script type="importmap">
 {
@@ -130,83 +189,120 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
+const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
+const $ = id => document.getElementById(id);
+
 /* ==================== ESCENA ==================== */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, IS_MOBILE ? 1.6 : 2));
 renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x100c0e);
-
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 100);
-camera.position.set(0, 1.55, 3.4);
+camera.position.set(0, 1.3, 3.4);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.35, 0);
+controls.target.set(0, 1.0, 0);
 controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 1.2;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.9;
 controls.maxDistance = 8;
-controls.maxPolarAngle = Math.PI * 0.88;
+controls.maxPolarAngle = Math.PI * 0.53;
+controls.enablePan = false;
+controls.rotateSpeed = IS_MOBILE ? 0.7 : 0.9;
 
 /* ==================== LUCES ==================== */
-const key = new THREE.DirectionalLight(0xffe9d8, 2.6);
+const key = new THREE.DirectionalLight(0xffe9d8, 2.5);
 key.position.set(2.8, 5.5, 3.8);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.near = 0.5;
-key.shadow.camera.far = 20;
-key.shadow.camera.left = -3; key.shadow.camera.right = 3;
-key.shadow.camera.top = 4; key.shadow.camera.bottom = -1;
-key.shadow.bias = -0.0003;
-scene.add(key);
+key.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+key.shadow.camera.left = -2.5; key.shadow.camera.right = 2.5;
+key.shadow.camera.top = 3; key.shadow.camera.bottom = -1;
+key.shadow.bias = -0.0003; key.shadow.normalBias = 0.02;
+scene.add(key, key.target);
 
-const fill = new THREE.DirectionalLight(0x9ab6ff, 0.55);
+const fill = new THREE.DirectionalLight(0x9ab6ff, 0.6);
 fill.position.set(-4, 2.5, 1.8);
 scene.add(fill);
-
-const rim = new THREE.DirectionalLight(0xff8ab5, 1.3);
+const rim = new THREE.DirectionalLight(0xff8ab5, 1.6);
 rim.position.set(-1.2, 3.2, -4.5);
 scene.add(rim);
-
+const rim2 = new THREE.DirectionalLight(0xb39cff, 0.9);
+rim2.position.set(2.5, 2.0, -3.5);
+scene.add(rim2);
 scene.add(new THREE.HemisphereLight(0xfff6f0, 0x281820, 0.35));
 
-/* ==================== SUELO ==================== */
+/* ==================== SUELO + AMBIENTE ==================== */
+function radialTexture(stops, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [o, col] of stops) gr.addColorStop(o, col);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
 const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(12, 64),
-  new THREE.MeshStandardMaterial({ color: 0x1a1418, roughness: 0.92 })
+  new THREE.CircleGeometry(14, 72),
+  new THREE.MeshStandardMaterial({
+    color: 0x2a1c24, roughness: 0.85, metalness: 0.05, transparent: true,
+    alphaMap: radialTexture([[0, '#fff'], [0.25, '#fff'], [0.7, '#555'], [1, '#000']])
+  })
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = 0;
 floor.receiveShadow = true;
 scene.add(floor);
 
+const glow = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.4, 2.4),
+  new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, 'rgba(255,122,154,0.35)'], [0.5, 'rgba(255,122,154,0.08)'], [1, 'rgba(255,122,154,0)']]),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  })
+);
+glow.rotation.x = -Math.PI / 2; glow.position.y = 0.003;
+scene.add(glow);
+
+const blob = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.9, 0.9),
+  new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, 'rgba(0,0,0,0.55)'], [0.6, 'rgba(0,0,0,0.15)'], [1, 'rgba(0,0,0,0)']]),
+    transparent: true, depthWrite: false
+  })
+);
+blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004;
+scene.add(blob);
+
+// partículas flotantes
+const FX_N = IS_MOBILE ? 90 : 180;
+const fxGeo = new THREE.BufferGeometry();
+const fxPos = new Float32Array(FX_N * 3), fxSeed = new Float32Array(FX_N);
+for (let i = 0; i < FX_N; i++) {
+  const r = 1.2 + Math.random() * 5, a = Math.random() * Math.PI * 2;
+  fxPos.set([Math.cos(a) * r, Math.random() * 3.2, Math.sin(a) * r], i * 3);
+  fxSeed[i] = Math.random() * 100;
+}
+fxGeo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3));
+const fx = new THREE.Points(fxGeo, new THREE.PointsMaterial({
+  size: 0.045, map: radialTexture([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,190,210,0.6)'], [1, 'rgba(255,150,180,0)']], 64),
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc4d4, opacity: 0.7
+}));
+scene.add(fx);
+
 /* ==================== ESTADO ==================== */
-const params = {
-  bust: 1.0,
-  weight: 1.0,
-  hip: 1.0,
-  bounce: 0.65
-};
-
+const params = { bust: 1.0, weight: 1.0, hip: 1.0, bounce: 0.65 };
 let model = null;
-let skeleton = null;
-let leftBreastBone = null;
-let rightBreastBone = null;
-let spineBone = null;
-let hipBone = null;
-let clothesMeshes = [];
-let bodyMeshes = [];
-
-// Física de pechos
+let leftBreastBone = null, rightBreastBone = null;
+const clothesMeshes = [];
 const breastPhysics = {
   L: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null },
   R: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null }
@@ -215,14 +311,7 @@ const breastPhysics = {
 /* ==================== MATERIALES ====================
    El GLB no trae texturas de color (solo grises planos), así que se
    asigna un material por parte del cuerpo con relieve procedural. */
-const COLORS = {
-  skin:     0xf2c7ae,
-  hair:     0x3b2219,
-  brows:    0x2a1812,
-  lips:     0xc9787a,
-  teeth:    0xf4efe6,
-  clothes:  0xff7a9a
-};
+const COLORS = { skin: 0xf2c7ae, hair: 0x3b2219, brows: 0x2a1812, lips: 0xc9787a, teeth: 0xf4efe6, clothes: 0xff7a9a };
 
 function noiseTexture(size, scale, repeat) {
   const c = document.createElement('canvas');
@@ -231,7 +320,6 @@ function noiseTexture(size, scale, repeat) {
   const img = ctx.createImageData(size, size);
   for (let i = 0; i < size * size; i++) {
     const x = i % size, y = (i / size) | 0;
-    // ruido + líneas finas (hebras / trama de tela)
     const v = 128 + (Math.random() - 0.5) * scale + Math.sin(x * 0.9) * scale * 0.35 + Math.sin(y * 0.7) * scale * 0.2;
     img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = Math.max(0, Math.min(255, v));
     img.data[i * 4 + 3] = 255;
@@ -248,37 +336,37 @@ const skinBump = noiseTexture(256, 25, 14);
 
 const MATS = {
   skin: new THREE.MeshPhysicalMaterial({
-    color: COLORS.skin, roughness: 0.55, sheen: 0.35, sheenColor: new THREE.Color(0xffd9cc),
-    sheenRoughness: 0.6, clearcoat: 0.05, bumpMap: skinBump, bumpScale: 0.15
+    color: COLORS.skin, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xffd2c4),
+    sheenRoughness: 0.55, clearcoat: 0.06, clearcoatRoughness: 0.6, bumpMap: skinBump, bumpScale: 0.12
   }),
   hair: new THREE.MeshPhysicalMaterial({
-    color: COLORS.hair, roughness: 0.45, sheen: 0.8, sheenColor: new THREE.Color(0x8a5a40),
-    sheenRoughness: 0.35, bumpMap: hairBump, bumpScale: 0.6, side: THREE.DoubleSide
+    color: COLORS.hair, roughness: 0.42, sheen: 0.9, sheenColor: new THREE.Color(0x9a6448),
+    sheenRoughness: 0.32, bumpMap: hairBump, bumpScale: 0.6, side: THREE.DoubleSide
   }),
   brows: new THREE.MeshStandardMaterial({ color: COLORS.brows, roughness: 0.8, side: THREE.DoubleSide }),
+  lashes: new THREE.MeshStandardMaterial({ color: 0x1a0f0c, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false }),
   lips:  new THREE.MeshStandardMaterial({ color: COLORS.lips, roughness: 0.4 }),
   teeth: new THREE.MeshStandardMaterial({ color: COLORS.teeth, roughness: 0.3 }),
   clothes: new THREE.MeshPhysicalMaterial({
-    color: COLORS.clothes, roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color(0xffc0d0),
-    sheenRoughness: 0.5, bumpMap: clothBump, bumpScale: 0.3
+    color: COLORS.clothes, roughness: 0.72, sheen: 0.7, sheenColor: new THREE.Color(0xffc6d4),
+    sheenRoughness: 0.45, bumpMap: clothBump, bumpScale: 0.3
   })
 };
 
 function applyMaterial(obj) {
   const n = obj.name || '';
   let key = null;
-  if (/Body_6$/.test(n) || n.startsWith('Female_Flat')) key = 'brows';   // cejas / pestañas
+  if (/Body_6$/.test(n)) key = 'lashes';
+  else if (n.startsWith('Female_Flat')) key = 'brows';
   else if (n.startsWith('EM3D_Base_Body')) key = 'skin';
   else if (/Space_bun|Air_bangs|Double_high/.test(n)) key = 'hair';
   else if (n.startsWith('EM3D_Base_Tongue')) key = 'lips';
   else if (n.startsWith('EM3D_Base_Teeth')) key = 'teeth';
   else if (n === 'Bra' || n.startsWith('Underwear')) key = 'clothes';
   else if (/TearLine|EyeOEM3Dlusion/.test(n)) { obj.visible = false; return; } // capas grises opacas sobre los ojos
-  if (key) {
-    obj.material = MATS[key];
-  } else if (obj.material && obj.material.isMeshStandardMaterial) {
-    obj.material.envMapIntensity = 0.9; // ojos: conservan su textura
-  }
+  if (key) obj.material = MATS[key];
+  else if (obj.material && obj.material.isMeshStandardMaterial) obj.material.envMapIntensity = 0.9; // ojos
+  if (key === 'lashes') { obj.castShadow = false; obj.renderOrder = 2; }
 }
 
 /* ==================== CARGAR MODELO ==================== */
@@ -286,157 +374,107 @@ const loader = new GLTFLoader();
 const draco = new DRACOLoader();
 draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
 loader.setDRACOLoader(draco);
+const GLB_SIZE = 8043420;
 
-const loadFill = document.getElementById('loadFill');
-const loadPct = document.getElementById('loadPct');
+loader.load('./model.glb', (gltf) => {
+  model = gltf.scene;
 
-loader.load(
-  './model.glb',
-  (gltf) => {
-    model = gltf.scene;
-
-    // El spec glTF dice que el transform del nodo de una malla con skin se ignora,
-    // pero three.js lo aplica: este modelo trae -90° en X en esos nodos y saldría tumbado.
-    model.updateMatrixWorld(true);
-    model.traverse((obj) => {
-      if (obj.isSkinnedMesh) {
-        obj.bind(obj.skeleton, new THREE.Matrix4());
-        obj.boundingBox = null;
-        obj.boundingSphere = null;
-        obj.frustumCulled = false;
-      }
-    });
-    model.updateMatrixWorld(true);
-
-    // Escalar y centrar el modelo (originalmente ~167 unidades de alto)
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    
-    const scale = 1.68 / size.y; // altura objetivo ~1.68m
-    model.scale.setScalar(scale);
-    
-    // Reposicionar para que los pies toquen y=0
-    model.updateMatrixWorld(true);
-    const box2 = new THREE.Box3().setFromObject(model);
-    model.position.y = -box2.min.y;
-    model.position.x = 0;
-    model.position.z = 0;
-    
-    // Buscar bones y meshes
-    model.traverse((obj) => {
-      if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-        
-        applyMaterial(obj);
-        
-        const name = (obj.name || '').toLowerCase();
-        if (name.includes('bra') || name.includes('underwear') || name.includes('bottom')) {
-          clothesMeshes.push(obj);
-        } else {
-          bodyMeshes.push(obj);
-        }
-      }
-      
-      if (obj.isBone) {
-        const n = obj.name || '';
-        if (n.includes('L_Breast') || n === 'EM3D_Base_L_Breast') leftBreastBone = obj;
-        if (n.includes('R_Breast') || n === 'EM3D_Base_R_Breast') rightBreastBone = obj;
-        if (n.includes('Spine02') || n.includes('Spine_02') || n === 'EM3D_Base_Spine02') spineBone = obj;
-        if (n.includes('Hip') && !n.includes('Share') || n === 'EM3D_Base_Hip') hipBone = obj;
-      }
-    });
-    
-    // Guardar rotaciones/posiciones base de pechos
-    if (leftBreastBone) {
-      breastPhysics.L.baseRot = leftBreastBone.rotation.clone();
-      breastPhysics.L.basePos = leftBreastBone.position.clone();
+  // El spec glTF dice que el transform del nodo de una malla con skin se ignora,
+  // pero three.js lo aplica: este modelo trae -90° en X en esos nodos y saldría tumbado.
+  model.updateMatrixWorld(true);
+  model.traverse((obj) => {
+    if (obj.isSkinnedMesh) {
+      obj.bind(obj.skeleton, new THREE.Matrix4());
+      obj.boundingBox = null;
+      obj.boundingSphere = null;
+      obj.frustumCulled = false;
     }
-    if (rightBreastBone) {
-      breastPhysics.R.baseRot = rightBreastBone.rotation.clone();
-      breastPhysics.R.basePos = rightBreastBone.position.clone();
+  });
+  model.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(model);
+  model.scale.setScalar(1.68 / box.getSize(new THREE.Vector3()).y); // ~1.68 m
+  model.updateMatrixWorld(true);
+  model.position.y = -new THREE.Box3().setFromObject(model).min.y;
+
+  model.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      applyMaterial(obj);
+      if (obj.name === 'Bra' || obj.name.startsWith('Underwear')) clothesMeshes.push(obj);
     }
-    
-    scene.add(model);
-    setupRig();
-    
-    // Ajustar cámara al modelo
-    const finalBox = new THREE.Box3().setFromObject(model);
-    const finalCenter = finalBox.getCenter(new THREE.Vector3());
-    controls.target.copy(finalCenter);
-    controls.target.y += 0.15;
-    camera.position.set(finalCenter.x, finalCenter.y + 0.25, finalCenter.z + 2.8);
-    controls.update();
-    
-    // UI
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('ui').style.display = 'block';
-    document.getElementById('hint').style.display = 'block';
-    
-    console.log('Modelo cargado');
-    console.log('Left breast bone:', leftBreastBone?.name);
-    console.log('Right breast bone:', rightBreastBone?.name);
-    console.log('Clothes meshes:', clothesMeshes.length);
-  },
-  (progress) => {
-    if (progress.total > 0) {
-      const pct = Math.round((progress.loaded / progress.total) * 100);
-      loadFill.style.width = pct + '%';
-      loadPct.textContent = pct + '%';
+    if (obj.isBone) {
+      if (obj.name.endsWith('L_Breast')) leftBreastBone = obj;
+      if (obj.name.endsWith('R_Breast')) rightBreastBone = obj;
     }
-  },
-  (err) => {
-    console.error(err);
-    loadPct.textContent = 'Error al cargar el modelo';
+  });
+  for (const [s, b] of [['L', leftBreastBone], ['R', rightBreastBone]]) {
+    if (!b) continue;
+    breastPhysics[s].baseRot = b.rotation.clone();
+    breastPhysics[s].basePos = b.position.clone();
   }
-);
 
-/* ==================== UI ==================== */
-document.getElementById('sBust').oninput = e => { params.bust = +e.target.value; };
-document.getElementById('sWeight').oninput = e => { params.weight = +e.target.value; };
-document.getElementById('sHip').oninput = e => { params.hip = +e.target.value; };
-document.getElementById('sBounce').oninput = e => { params.bounce = +e.target.value; };
+  scene.add(model);
+  setupRig();
+  resetSceneCamera();
 
-document.getElementById('togClothes').onchange = e => {
-  const visible = e.target.checked;
-  clothesMeshes.forEach(m => m.visible = visible);
-};
+  $('loading').classList.add('hide');
+  for (const id of ['btnMenu', 'btnCall']) $(id).style.display = 'flex';
+  $('dock').style.display = 'flex';
+  if (!IS_MOBILE) $('panel').classList.remove('closed');
+  toast(IS_MOBILE ? 'Toca el suelo para que camine · Toca a Aiko' : 'Click en el suelo o WASD para caminar · Click en Aiko', 5000);
+  setTimeout(() => play('saludar'), 600);
+  console.log('Modelo cargado');
+}, (progress) => {
+  const pct = Math.min(100, Math.round(progress.loaded / (progress.total || GLB_SIZE) * 100));
+  $('loadFill').style.width = pct + '%';
+  $('loadPct').textContent = pct + '%';
+}, (err) => {
+  console.error(err);
+  $('loadPct').textContent = 'Error al cargar el modelo. Recarga la página.';
+});
+
+/* ==================== UI BÁSICA ==================== */
+$('sBust').oninput = e => { params.bust = +e.target.value; };
+$('sWeight').oninput = e => { params.weight = +e.target.value; };
+$('sHip').oninput = e => { params.hip = +e.target.value; };
+$('sBounce').oninput = e => { params.bounce = +e.target.value; };
+$('togClothes').onchange = e => clothesMeshes.forEach(m => m.visible = e.target.checked);
+$('togFx').onchange = e => { fx.visible = e.target.checked; };
+$('btnMenu').onclick = () => $('panel').classList.toggle('closed');
+
+let toastT = 0;
+function toast(msg, ms = 2500) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
 
 /* ==================== FÍSICA DE PECHOS ==================== */
 function kickBreast(side, force) {
   const p = breastPhysics[side];
   if (!p) return;
-  const strength = 1.0 + params.bounce * 1.8;
-  p.vel.add(force.clone().multiplyScalar(strength));
+  p.vel.add(force.clone().multiplyScalar(1.0 + params.bounce * 1.8));
 }
-
 function updateBreastPhysics(dt) {
   const k = 38 - params.bounce * 16;
   const damp = 6.0 + params.bounce * 4.0;
-  
   for (const side of ['L', 'R']) {
     const p = breastPhysics[side];
     const bone = side === 'L' ? leftBreastBone : rightBreastBone;
     if (!bone || !p.baseRot) continue;
-    
-    // spring
     const acc = p.off.clone().multiplyScalar(-k).add(p.vel.clone().multiplyScalar(-damp));
-    acc.y -= 2.2; // gravedad
-    
+    acc.y -= 2.2;
     p.vel.addScaledVector(acc, dt);
     p.off.addScaledVector(p.vel, dt);
     p.off.clampLength(0, 0.22);
-    
-    // aplicar al bone
     bone.rotation.x = p.baseRot.x + p.off.y * 0.9;
     bone.rotation.z = p.baseRot.z + (side === 'L' ? -1 : 1) * p.off.x * 0.85;
     bone.rotation.y = p.baseRot.y + p.off.z * 0.3;
-    
-    // pequeña traslación
     bone.position.x = p.basePos.x + p.off.x * 0.04;
     bone.position.y = p.basePos.y + p.off.y * 0.05;
     bone.position.z = p.basePos.z + p.off.z * 0.06;
+    bone.scale.setScalar(params.bust);
   }
 }
 
@@ -444,32 +482,35 @@ function updateBreastPhysics(dt) {
    El GLB no trae animaciones: se generan por código.
    Cada rotación se expresa en ejes del modelo (Y arriba, +Z al frente)
    respecto a la pose T de reposo, y se convierte al espacio local del hueso. */
-const rig = { bones: {}, rest: {}, w0: {}, w0i: {}, sL: 1 };
-const pose = {};          // nombre -> Vector3 (rotación acumulada este frame)
+const rig = { bones: {}, rest: {}, w0: {}, w0i: {}, sL: 1, restScale: {} };
+const pose = {};
 const managed = new Set();
-const ORDER = {};         // orden de Euler por hueso
+const ORDER = {};
 const morphVals = {};
 const MORPH = {
   blinkL:    { body: [98] },
   blinkR:    { body: [101] },
   smile:     { body: [6, 58] },
   mouthOpen: { body: [31] },
+  pucker:    { body: [9] },
   squint:    { body: [16, 43] },
   browUp:    { body: [103, 104], brow: [106, 109] },
   browIn:    { body: [71], brow: [27] }
 };
 const morphMeshes = { body: [], brow: [] };
-const root = { pos: new THREE.Vector3(), heading: 0, y: 0 };
+const root = { pos: new THREE.Vector3(), heading: 0, y: 0, bob: 0, sway: 0, lift: 0, spin: 0 };
 
 function setupRig() {
   model.updateMatrixWorld(true);
   const mqi = model.getWorldQuaternion(new THREE.Quaternion()).invert();
   model.traverse(o => {
+    // algunos huesos (muslos, brazos…) no son joints del skin y llegan como Object3D
     if (o.isBone || (o.type === 'Object3D' && o.name.startsWith('EM3D_Base_'))) {
       const n = o.name.replace('EM3D_Base_', '');
       if (rig.bones[n]) return;
       rig.bones[n] = o;
       rig.rest[n] = o.quaternion.clone();
+      rig.restScale[n] = o.scale.clone();
       const w = o.getWorldQuaternion(new THREE.Quaternion()).premultiply(mqi);
       rig.w0[n] = w;
       rig.w0i[n] = w.clone().invert();
@@ -479,20 +520,15 @@ function setupRig() {
       else if (o.name.startsWith('Female_Flat')) morphMeshes.brow.push(o);
     }
   });
-  // ¿El brazo "L" está en +X o en -X?
   const a = rig.bones.L_Upperarm.getWorldPosition(new THREE.Vector3());
   const b = rig.bones.L_Hand.getWorldPosition(new THREE.Vector3());
   rig.sL = Math.sign(b.x - a.x) || 1;
-  for (const s of ['L', 'R']) {
-    ORDER[s + '_Upperarm'] = 'XYZ';
-    ORDER[s + '_Clavicle'] = 'XYZ';
-  }
+  for (const s of ['L', 'R']) { ORDER[s + '_Upperarm'] = 'XYZ'; ORDER[s + '_Clavicle'] = 'XYZ'; }
   root.pos.set(model.position.x, 0, model.position.z);
   root.y = model.position.y;
 }
 
 const SIDE = s => (s === 'L' ? rig.sL : -rig.sL);
-
 function rot(n, x = 0, y = 0, z = 0, k = 1) {
   if (!rig.bones[n] || k === 0) return;
   managed.add(n);
@@ -514,20 +550,23 @@ function applyPose() {
   }
   for (const key in MORPH) {
     const v = THREE.MathUtils.clamp(morphVals[key] || 0, 0, 1);
-    for (const grp in MORPH[key]) {
-      for (const m of morphMeshes[grp]) for (const i of MORPH[key][grp]) m.morphTargetInfluences[i] = v;
-    }
+    for (const grp in MORPH[key]) for (const m of morphMeshes[grp]) for (const i of MORPH[key][grp]) m.morphTargetInfluences[i] = v;
     morphVals[key] = 0;
   }
 }
 
-/* ---------- helpers de pose ---------- */
+/* ---------- helpers ---------- */
 const sm = x => x * x * (3 - 2 * x);
+const clamp01 = x => Math.max(0, Math.min(1, x));
 function env(t, dur, fin = 0.35, fout = 0.45) {
   if (t < 0 || t > dur) return 0;
   return sm(Math.min(1, t / fin)) * sm(Math.min(1, (dur - t) / fout));
 }
-// Brazo: down = cuánto baja desde la pose T, fwd = adelante, bend = codo, out = abrir hacia fuera
+const seg = (t, a, b) => sm(clamp01((t - a) / (b - a)));   // 0→1 entre a y b
+// ruido suave (suma de senos con fases fijas)
+const nz = (t, s) => Math.sin(t * 0.73 + s) * 0.5 + Math.sin(t * 1.37 + s * 2.1) * 0.3 + Math.sin(t * 2.71 + s * 3.7) * 0.2;
+
+// Brazo: down = bajar desde pose T, fwd = adelante, twist = rotación externa(+)/interna(-), bend = codo
 function arm(s, { down = 0, fwd = 0, twist = 0, bend = 0, bendUp = 0, hand = 0, handSide = 0, palm = 0 } = {}, k = 1) {
   const S = SIDE(s);
   rot(s + '_Upperarm', -fwd, twist * S, -S * down, k);
@@ -536,214 +575,391 @@ function arm(s, { down = 0, fwd = 0, twist = 0, bend = 0, bendUp = 0, hand = 0, 
   rot(s + '_ForearmTwist02', palm * 0.5, 0, 0, k);
   rot(s + '_ForearmTwist01', palm * 0.25, 0, 0, k);
 }
-function fingers(s, curl, k = 1) {
+function finger(s, f, c, k = 1) {
   const S = SIDE(s);
-  for (const f of ['Index', 'Mid', 'Ring', 'Pinky']) {
-    const c = curl * (f === 'Index' ? 0.8 : f === 'Pinky' ? 1.2 : 1);
-    rot(s + '_' + f + '1', 0, 0, -S * c, k);
-    rot(s + '_' + f + '2', 0, 0, -S * c * 1.2, k);
-    rot(s + '_' + f + '3', 0, 0, -S * c * 0.9, k);
-  }
-  rot(s + '_Thumb1', 0, -S * curl * 0.4, 0, k);
+  rot(s + '_' + f + '1', 0, 0, -S * c, k);
+  rot(s + '_' + f + '2', 0, 0, -S * c * 1.2, k);
+  rot(s + '_' + f + '3', 0, 0, -S * c * 0.9, k);
 }
-// Pierna: a = flexión de cadera (adelante), knee = rodilla
+function fingers(s, curl, k = 1) {
+  finger(s, 'Index', curl * 0.8, k); finger(s, 'Mid', curl, k);
+  finger(s, 'Ring', curl * 1.1, k); finger(s, 'Pinky', curl * 1.25, k);
+  rot(s + '_Thumb1', 0, -SIDE(s) * curl * 0.4, 0, k);
+}
+// Pierna: a = flexión de cadera, knee = rodilla. Se registra para apoyar los pies en el suelo.
+const legState = { L: { a: 0, knee: 0 }, R: { a: 0, knee: 0 } };
 function leg(s, a, knee, k = 1) {
   rot(s + '_Thigh', -a, 0, 0, k);
   rot(s + '_Calf', knee, 0, 0, k);
   rot(s + '_Foot', a - knee, 0, 0, k);
+  legState[s].a += a * k; legState[s].knee += knee * k;
 }
-const legDrop = [0, 0];
+const THIGH = 0.40, CALF = 0.49;
+function legHeight(s) {
+  const { a, knee } = legState[s];
+  return THIGH * Math.cos(a) + CALF * Math.cos(knee - a);
+}
+
+/* ==================== POSTURAS DE REPOSO ==================== */
+// Cuánto controla la postura cada brazo (las acciones y el caminar lo ocupan)
+const armFree = { L: 1, R: 1 };
+const sarm = (s, o, k) => arm(s, o, k * armFree[s]);
+const sfingers = (s, c, k) => fingers(s, c, k * armFree[s]);
+const STANCES = {
+  relajada(k, t) {
+    for (const s of ['L', 'R']) {
+      const sw = Math.sin(t * 0.8 + (s === 'L' ? 0 : 2)) * 0.02;
+      sarm(s, { down: 1.2, fwd: 0.14 + sw, bend: 0.18, twist: 0.15, palm: 0.15 }, k);
+      sfingers(s, 0.22, k);
+    }
+  },
+  manosJuntas(k, t) {
+    for (const s of ['L', 'R']) {
+      sarm(s, { down: 1.12, fwd: 0.4, twist: -0.85, bend: 1.0, palm: -0.2, hand: 0.15 }, k);
+      sfingers(s, 0.45, k);
+    }
+    rot('Head', 0.04, 0, 0, k);
+  },
+  manoCadera(k, t) {
+    sarm('R', { down: 0.78, fwd: -0.18, twist: -0.55, bend: 1.75, hand: 0.35, palm: 0.2 }, k);
+    sfingers('R', 0.35, k);
+    sarm('L', { down: 1.2, fwd: 0.12, bend: 0.2, twist: 0.15, palm: 0.15 }, k);
+    sfingers('L', 0.22, k);
+    rot('Pelvis', 0, 0, -0.06, k); rot('Waist', 0, 0, 0.07, k);
+    leg('L', 0.12, 0.26, k);
+  },
+  manosAtras(k, t) {
+    for (const s of ['L', 'R']) {
+      sarm(s, { down: 1.18, fwd: -0.32, twist: -1.2, bend: 0.85, palm: 0.2 }, k);
+      sfingers(s, 0.4, k);
+    }
+    rot('Spine02', -0.05, 0, 0, k);
+  }
+};
+const stance = { cur: 'relajada', w: { relajada: 1, manosJuntas: 0, manoCadera: 0, manosAtras: 0 }, next: 9 };
 
 /* ==================== ACCIONES ==================== */
+const R_ = 'R', L_ = 'L';
 const ACTIONS = {
-  saludar: { label: '👋 Saludar', dur: 2.6, fn(t, k) {
+  saludar: { e: '👋', label: 'Saludar', arms: 'R', dur: 2.6, fn(t, k) {
     const w = Math.sin(t * 11) * env(t, 2.6, 0.6, 0.6);
-    arm('R', { down: -1.25, bendUp: 1.75, palm: -1.4, fwd: 0.25 }, k);
-    rot('R_Forearm', 0, 0, SIDE('R') * w * 0.3, k);
-    rot('R_Hand', 0, 0, SIDE('R') * w * 0.25, k);
-    fingers('R', -0.1, k);
-    rot('Head', 0.03, 0, -0.12, k);
-    rot('Spine02', 0, 0, 0.05, k);
+    arm(R_, { down: -0.05, bendUp: 1.75, palm: -1.25, fwd: 0.39, bend: 0.18, twist: 0.15 }, k);
+    rot('R_Forearm', 0, 0, SIDE(R_) * w * 0.3, k);
+    rot('R_Hand', 0, 0, SIDE(R_) * w * 0.25, k);
+    fingers(R_, -0.1, k);
+    rot('Head', 0.03, 0, -0.12, k); rot('Spine02', 0, 0, 0.05, k);
     morph('smile', 0.85 * k); morph('browUp', 0.35 * k);
   }},
-  asentir: { label: '🙂 Sí', dur: 1.8, fn(t, k) {
+  asentir: { e: '🙂', label: 'Sí', arms: false, dur: 1.8, fn(t, k) {
     rot('Head', Math.sin(t * 9) * 0.16 + 0.05, 0, 0, k * env(t, 1.8, 0.2, 0.4));
     morph('smile', 0.5 * k);
   }},
-  negar: { label: '🙅 No', dur: 1.8, fn(t, k) {
+  negar: { e: '🙅', label: 'No', arms: false, dur: 1.8, fn(t, k) {
     rot('Head', 0.03, Math.sin(t * 10) * 0.28, 0, k * env(t, 1.8, 0.2, 0.4));
     morph('browIn', 0.6 * k);
   }},
-  reir: { label: '😂 Reír', dur: 2.6, fn(t, k) {
+  reir: { e: '😂', label: 'Reír', dur: 2.6, fn(t, k) {
     const b = Math.abs(Math.sin(t * 13));
     rot('Spine02', -0.08 - b * 0.04, 0, 0, k);
     rot('Head', -0.12 - b * 0.05, 0, 0.08, k);
-    rot('L_Clavicle', 0, 0, SIDE('L') * b * 0.08, k);
-    rot('R_Clavicle', 0, 0, SIDE('R') * b * 0.08, k);
-    arm('R', { down: -0.2, fwd: 0.5, bend: 1.5 }, k);
+    rot('L_Clavicle', 0, 0, SIDE(L_) * b * 0.08, k);
+    rot('R_Clavicle', 0, 0, SIDE(R_) * b * 0.08, k);
+    arm(R_, { down: 1.0, fwd: 0.5, bend: 1.5 }, k);
+    arm(L_, { down: 1.2, fwd: 0.15, bend: 0.3 }, k);
     morph('smile', 1.0 * k); morph('squint', 0.8 * k); morph('mouthOpen', 0.45 * k);
     rot('JawRoot', 0.08 + b * 0.06, 0, 0, k);
   }},
-  pensar: { label: '🤔 Pensar', dur: 3.6, fn(t, k) {
-    arm('R', { down: 0.05, fwd: 0.85, bend: 2.35, palm: -0.5, hand: -0.3 }, k);
-    arm('L', { down: 0.05, fwd: 0.45, bend: 1.55, twist: 0.3 }, k);
-    fingers('R', 0.6, k);
+  pensar: { e: '🤔', label: 'Pensar', dur: 3.6, fn(t, k) {
+    arm(R_, { down: 1.25, fwd: 0.99, bend: 2.4, palm: -0.4, hand: -0.3, twist: 0.15 }, k);
+    arm(L_, { down: 1.25, fwd: 0.45, bend: 1.55, twist: 0.3 }, k);
+    fingers(R_, 0.6, k);
+    const tap = Math.max(0, Math.sin(t * 6)) * seg(t, 1.2, 1.6) * (1 - seg(t, 2.8, 3.1));
+    finger(R_, 'Index', 0.6 - tap * 0.5, k);
     rot('Head', -0.12, 0.25, 0.15, k);
     rot('L_Eye', -0.25, 0.25, 0, k); rot('R_Eye', -0.25, 0.25, 0, k);
-    morph('browIn', 0.7 * k);
+    morph('browIn', 0.7 * k); morph('pucker', 0.35 * k);
   }},
-  encoger: { label: '🤷 No sé', dur: 2.2, fn(t, k) {
+  encoger: { e: '🤷', label: 'No sé', dur: 2.2, fn(t, k) {
     const e = env(t, 2.2, 0.3, 0.6);
-    rot('L_Clavicle', 0, 0, SIDE('L') * 0.22, k * e);
-    rot('R_Clavicle', 0, 0, SIDE('R') * 0.22, k * e);
-    for (const s of ['L', 'R']) arm(s, { down: -0.3, bend: 1.4, twist: -0.5, palm: 0.8 }, k);
+    rot('L_Clavicle', 0, 0, SIDE(L_) * 0.22, k * e);
+    rot('R_Clavicle', 0, 0, SIDE(R_) * 0.22, k * e);
+    for (const s of [L_, R_]) arm(s, { down: 0.9, bend: 1.4, twist: -0.5, palm: 0.8 }, k);
     rot('Head', 0, 0, 0.18, k);
-    morph('browUp', 0.9 * k);
+    morph('browUp', 0.9 * k); morph('pucker', 0.3 * k);
   }},
-  estirar: { label: '🙆 Estirarse', dur: 3.8, fn(t, k) {
-    for (const s of ['L', 'R']) arm(s, { down: -2.5, fwd: 0.1, bendUp: 0.6 }, k);
-    fingers('L', -0.15, k); fingers('R', -0.15, k);
+  estirar: { e: '🙆', label: 'Estirarse', dur: 3.8, fn(t, k) {
+    for (const s of [L_, R_]) arm(s, { down: -1.3, fwd: 0.1, bendUp: 0.6 }, k);
+    fingers(L_, -0.15, k); fingers(R_, -0.15, k);
     rot('Spine02', -0.15, 0, 0, k); rot('Spine01', -0.08, 0, 0, k);
     rot('Head', -0.25, 0, 0, k);
+    root.lift += 0.03 * k * seg(t, 0.6, 1.4);
     morph('blinkL', 0.95 * k); morph('blinkR', 0.95 * k); morph('mouthOpen', 0.5 * k);
     rot('JawRoot', 0.15, 0, 0, k);
   }},
-  guino: { label: '😉 Guiño', dur: 1.6, fn(t, k) {
+  guino: { e: '😉', label: 'Guiño', arms: false, dur: 1.6, fn(t, k) {
     const e = env(t - 0.3, 0.8, 0.12, 0.2);
     morph('blinkR', e * k); morph('smile', 0.9 * k);
     rot('Head', 0.04, 0, -0.14, k);
   }},
-  sorpresa: { label: '😮 Sorpresa', dur: 2.0, fn(t, k) {
+  sorpresa: { e: '😮', label: 'Sorpresa', dur: 2.0, fn(t, k) {
     rot('Spine02', -0.1, 0, 0, k); rot('Head', -0.12, 0, 0, k);
-    for (const s of ['L', 'R']) arm(s, { down: 0.4, fwd: 0.4, bend: 1.6, palm: -1.0 }, k);
-    fingers('L', -0.2, k); fingers('R', -0.2, k);
+    for (const s of [L_, R_]) arm(s, { down: 1.6, fwd: 0.4, bend: 1.6, palm: -1.0 }, k);
+    fingers(L_, -0.2, k); fingers(R_, -0.2, k);
     morph('browUp', 1 * k); morph('mouthOpen', 0.8 * k);
     rot('JawRoot', 0.2, 0, 0, k);
-    root.y -= 0; // sin desplazamiento
   }},
-  hablar: { label: '💬 Hablar', dur: 5.0, fn(t, k) {
-    const syl = Math.max(0, Math.sin(t * 15) * Math.sin(t * 4.3 + 1) );
-    rot('JawRoot', syl * 0.14, 0, 0, k);
-    morph('mouthOpen', syl * 0.6 * k);
-    morph('smile', 0.3 * k); morph('browUp', Math.max(0, Math.sin(t * 2.1)) * 0.4 * k);
+  hablar: { e: '💬', label: 'Hablar', dur: 5.0, fn(t, k) {
+    talkMouth(t, k);
+    morph('browUp', Math.max(0, Math.sin(t * 2.1)) * 0.4 * k);
     rot('Head', Math.sin(t * 2.7) * 0.06, Math.sin(t * 1.3) * 0.12, Math.sin(t * 1.9) * 0.06, k);
     const g = Math.sin(t * 2.2) * 0.5 + 0.5;
-    arm('R', { down: 0.1, fwd: 0.35 + g * 0.2, bend: 1.3 + g * 0.3, palm: 0.4 + g * 0.6 }, k);
-    arm('L', { down: 0.15, fwd: 0.2 + (1 - g) * 0.15, bend: 0.9 + (1 - g) * 0.4, palm: 0.4 }, k);
+    arm(R_, { down: 1.3, fwd: 0.35 + g * 0.2, bend: 1.3 + g * 0.3, palm: 0.4 + g * 0.6 }, k);
+    arm(L_, { down: 1.35, fwd: 0.2 + (1 - g) * 0.15, bend: 0.9 + (1 - g) * 0.4, palm: 0.4 }, k);
+    fingers(R_, 0.2 + g * 0.2, k);
   }},
-  bailar: { label: '💃 Bailar', dur: 6.0, fn(t, k) {
+  bailar: { e: '💃', label: 'Bailar', dur: 6.0, fn(t, k) {
     const b = Math.sin(t * 7.5), h = Math.sin(t * 3.75);
     rot('Pelvis', 0, h * 0.18, h * 0.1, k);
     rot('Waist', 0, -h * 0.2, -h * 0.12, k);
     rot('Head', 0, h * 0.15, -h * 0.1, k);
     const bend = (b * 0.5 + 0.5) * 0.22;
-    leg('L', bend, bend * 2, k); leg('R', bend, bend * 2, k);
-    for (const s of ['L', 'R']) arm(s, { down: -0.2 + (s === 'L' ? h : -h) * 0.4, fwd: 0.4, bend: 1.6, palm: -0.4 }, k);
+    leg(L_, bend, bend * 2, k); leg(R_, bend, bend * 2, k);
+    for (const s of [L_, R_]) arm(s, { down: 1.0 + (s === L_ ? h : -h) * 0.4, fwd: 0.4, bend: 1.6, palm: -0.4 }, k);
+    fingers(L_, 0.5, k); fingers(R_, 0.5, k);
     morph('smile', 0.9 * k);
   }},
-  mirar: { label: '👀 Mirar', dur: 4.0, fn(t, k) {
+  mirar: { e: '👀', label: 'Mirar', arms: false, dur: 4.0, fn(t, k) {
     const y = Math.sin(t / 4 * Math.PI * 2) * 0.7;
     rot('Head', 0.02, y * 0.55, 0, k); rot('NeckTwist01', 0, y * 0.3, 0, k);
     rot('L_Eye', 0, y * 0.4, 0, k); rot('R_Eye', 0, y * 0.4, 0, k);
     rot('Spine02', 0, y * 0.15, 0, k);
+  }},
+  aplaudir: { e: '👏', label: 'Aplaudir', dur: 2.6, fn(t, k) {
+    const c = Math.abs(Math.sin(t * 9)) * env(t, 2.6, 0.5, 0.5);
+    for (const s of [L_, R_]) {
+      arm(s, { down: 1.25, fwd: 0.75, twist: -0.75 + c * 0.22, bend: 1.45, palm: -1.1 }, k);
+      fingers(s, 0.05, k);
+    }
+    morph('smile', 0.95 * k); morph('squint', 0.3 * k);
+    rot('Head', 0.05 + c * 0.03, 0, 0, k);
+  }},
+  corazon: { e: '🫶', label: 'Corazón', dur: 3.0, fn(t, k) {
+    for (const s of [L_, R_]) {
+      arm(s, { down: 0.95, fwd: 0.95, twist: -0.85, bend: 1.9, palm: -0.9, hand: 0.25 }, k);
+      fingers(s, 0.75, k);
+      rot(s + '_Thumb1', 0, SIDE(s) * 0.3, 0, k);
+    }
+    rot('Head', 0.05, 0, -0.15, k);
+    morph('smile', 1 * k); morph('squint', 0.35 * k);
+  }},
+  paz: { e: '✌️', label: 'Paz', arms: 'R', dur: 2.6, fn(t, k) {
+    arm(R_, { down: -0.55, fwd: 0.55, bendUp: 2.0, palm: -1.4, hand: 0.1 }, k);
+    finger(R_, 'Index', -0.05, k); finger(R_, 'Mid', -0.05, k);
+    finger(R_, 'Ring', 1.4, k); finger(R_, 'Pinky', 1.5, k);
+    rot('R_Thumb1', 0, -SIDE(R_) * 0.7, 0, k);
+    rot('R_Index1', 0, SIDE(R_) * 0.12, 0, k); rot('R_Mid1', 0, -SIDE(R_) * 0.12, 0, k);
+    rot('Head', 0.03, 0.1, -0.2, k);
+    morph('smile', 1 * k);
+    morph('blinkR', env(t - 0.6, 0.6, 0.1, 0.15) * k);
+  }},
+  saltar: { e: '🦘', label: 'Saltar', dur: 1.7, fn(t, k) {
+    // agacharse 0–0.4, vuelo 0.4–0.95, aterrizar 0.95–1.4
+    const crouch = seg(t, 0.05, 0.38) * (1 - seg(t, 0.38, 0.46)) + seg(t, 0.95, 1.05) * (1 - seg(t, 1.1, 1.55));
+    const air = t > 0.42 && t < 1.0 ? Math.sin((t - 0.42) / 0.58 * Math.PI) : 0;
+    leg(L_, crouch * 0.55 + air * 0.25, crouch * 1.1 + air * 0.55, k);
+    leg(R_, crouch * 0.55 + air * 0.3, crouch * 1.1 + air * 0.6, k);
+    rot('Spine02', crouch * 0.18 - air * 0.1, 0, 0, k);
+    for (const s of [L_, R_]) arm(s, { down: 1.2 - air * 2.4 + crouch * 0.1, fwd: -crouch * 0.4 + air * 0.3, bendUp: air * 0.4, bend: 0.3 }, k);
+    root.lift += air * 0.28 * k;
+    morph('smile', 0.9 * k); morph('mouthOpen', air * 0.4 * k);
+  }},
+  girar: { e: '🌀', label: 'Girar', dur: 2.2, fn(t, k) {
+    const p = seg(t, 0.25, 1.85);
+    root.spin += p * Math.PI * 2;
+    const step = Math.sin(t * 14) * (p > 0 && p < 1 ? 1 : 0);
+    leg(L_, Math.max(0, step) * 0.25, Math.max(0, step) * 0.5, k);
+    leg(R_, Math.max(0, -step) * 0.25, Math.max(0, -step) * 0.5, k);
+    for (const s of [L_, R_]) arm(s, { down: 0.6, fwd: 0.1, bend: 0.3, palm: 0.3 }, k);
+    rot('Head', -0.05, 0, 0.08, k);
+    morph('smile', 0.95 * k);
+  }},
+  bostezar: { e: '🥱', label: 'Bostezo', arms: 'R', dur: 3.4, fn(t, k) {
+    const o = seg(t, 0.3, 1.4) * (1 - seg(t, 2.4, 3.1));
+    arm(R_, { down: 1.25, fwd: 0.9, bend: 2.3, palm: -1.2, hand: -0.2 }, k);
+    fingers(R_, 0.15, k);
+    rot('Head', -0.25 * o, 0, 0.05, k); rot('Spine02', -0.1 * o, 0, 0, k);
+    rot('JawRoot', 0.32 * o, 0, 0, k);
+    morph('mouthOpen', o * k); morph('blinkL', o * 0.9 * k); morph('blinkR', o * 0.9 * k); morph('browIn', o * 0.5 * k);
+    rot('L_Clavicle', 0, 0, SIDE(L_) * o * 0.1, k); rot('R_Clavicle', 0, 0, SIDE(R_) * o * 0.1, k);
+  }},
+  timida: { e: '☺️', label: 'Tímida', dur: 3.6, fn(t, k) {
+    const sw = Math.sin(t * 2.6);
+    for (const s of [L_, R_]) { arm(s, { down: 1.12, fwd: 0.32, twist: -0.85, bend: 0.75, palm: -0.2, hand: 0.15 }, k); fingers(s, 0.45, k); }
+    rot('Spine02', 0.05, sw * 0.08, 0, k); rot('Head', 0.22, 0.2, 0.15, k);
+    rot('L_Eye', 0.2, -0.3, 0, k); rot('R_Eye', 0.2, -0.3, 0, k);
+    rot('L_Thigh', 0, SIDE(L_) * -0.25, 0, k); leg(L_, 0.1, 0.3, k);
+    rot('L_Clavicle', 0, 0, SIDE(L_) * 0.08, k); rot('R_Clavicle', 0, 0, SIDE(R_) * 0.08, k);
+    morph('smile', 0.7 * k); morph('browIn', 0.4 * k);
   }}
 };
-const AUTO_POOL = ['mirar', 'asentir', 'reir', 'pensar', 'encoger', 'estirar', 'guino', 'hablar', 'saludar', 'hablar', 'mirar', 'bailar', 'sorpresa'];
-const CALL_POOL = ['hablar', 'hablar', 'hablar', 'asentir', 'reir', 'pensar', 'guino', 'encoger', 'sorpresa', 'saludar'];
+const AUTO_POOL = ['mirar', 'asentir', 'reir', 'pensar', 'encoger', 'estirar', 'guino', 'hablar', 'saludar', 'mirar',
+  'bailar', 'sorpresa', 'timida', 'paz', 'corazon', 'bostezar', 'girar', 'aplaudir', 'saltar'];
+const CALL_POOL = ['hablar', 'hablar', 'hablar', 'hablar', 'asentir', 'reir', 'pensar', 'guino', 'encoger', 'timida', 'corazon', 'paz'];
 
-const playing = [];   // { name, t }
-let autoMode = true, nextAuto = 2.5;
+const playing = [];
+let autoMode = true, nextAuto = 4, lastAuto = '';
 function play(name) {
-  if (!ACTIONS[name]) return;
+  const a = ACTIONS[name];
+  if (!a) return;
   const ex = playing.find(p => p.name === name);
   if (ex) { ex.t = Math.min(ex.t, 0.35); return; }
-  // una acción "grande" a la vez: suaviza la salida de las demás
   for (const p of playing) p.t = Math.max(p.t, ACTIONS[p.name].dur - 0.45);
   playing.push({ name, t: 0 });
+  nextAuto = Math.max(nextAuto, a.dur + 2);
+  if (call.on && name === 'hablar') say();
 }
 window.playAction = play;
 
-/* ==================== CAPA BASE (respirar, parpadear, peso) ==================== */
-const blink = { next: 2, t: -1, dbl: false };
-function baseLayer(dt, time) {
-  const br = Math.sin(time * 1.6) * 0.5 + 0.5;
-  // brazos relajados
-  for (const s of ['L', 'R']) {
-    const sw = Math.sin(time * 0.8 + (s === 'L' ? 0 : 2)) * 0.02;
-    arm(s, { down: 1.2 + br * 0.02, fwd: 0.14 + sw, bend: 0.18, twist: 0.15, palm: 0.15 });
-    fingers(s, 0.22);
-    rot(s + '_Clavicle', 0, 0, SIDE(s) * br * 0.025);
+/* ---------- boca al hablar (visemas aproximados) ---------- */
+const VIS = [
+  { open: 0.75, jaw: 0.15, smile: 0.15 },          // A
+  { open: 0.35, jaw: 0.07, smile: 0.55 },          // E/I
+  { open: 0.4,  jaw: 0.09, pucker: 0.75 },         // O/U
+  { open: 0.05, jaw: 0.01 },                       // M/B/P
+  { open: 0.5,  jaw: 0.11, smile: 0.3 }
+];
+const talk = { a: VIS[3], b: VIS[0], t: 0, d: 0.1 };
+function talkMouth(t, k) {
+  talk.t += frameDt;
+  if (talk.t > talk.d) {
+    talk.a = talk.b; talk.t = 0; talk.d = 0.07 + Math.random() * 0.1;
+    talk.b = Math.random() < 0.12 ? VIS[3] : VIS[(Math.random() * VIS.length) | 0];
   }
-  rot('Spine02', -br * 0.025, 0, 0);
-  rot('Spine01', -br * 0.01, 0, 0);
+  const f = sm(clamp01(talk.t / talk.d));
+  const L = (key) => ((talk.a[key] || 0) * (1 - f) + (talk.b[key] || 0) * f);
+  const pausa = Math.sin(t * 1.7) > 0.85 ? 0.15 : 1;   // pequeñas pausas
+  morph('mouthOpen', L('open') * k * pausa);
+  morph('smile', (0.2 + L('smile')) * k);
+  morph('pucker', L('pucker') * k * pausa);
+  rot('JawRoot', L('jaw') * pausa, 0, 0, k);
+}
+
+/* ==================== CAPA BASE ==================== */
+const blink = { next: 2, t: -1, dbl: false };
+const sacc = { x: 0, y: 0, tx: 0, ty: 0, next: 1 };
+const mood = { smile: 0.1, target: 0.1, next: 5 };
+function triggerBlink() { if (blink.t < 0) { blink.t = 0; blink.dbl = Math.random() < 0.2; } }
+
+function baseLayer(dt, time, armsIdle) {
+  const br = Math.sin(time * 1.55) * 0.5 + 0.5;
+  // postura (las acciones con brazos las sustituyen por la relajada)
+  stance.next -= dt;
+  if (stance.next <= 0 && armsIdle > 0.95) {
+    const opts = Object.keys(STANCES).filter(s => s !== stance.cur);
+    stance.cur = Math.random() < 0.35 ? 'relajada' : opts[(Math.random() * opts.length) | 0];
+    stance.next = 8 + Math.random() * 10;
+  }
+  for (const s in STANCES) {
+    const target = s === stance.cur ? 1 : 0;
+    stance.w[s] += (target - stance.w[s]) * (1 - Math.exp(-dt * 2.2));
+    if (stance.w[s] > 0.002) STANCES[s](stance.w[s], time);
+  }
+  // respiración
+  rot('Spine02', -br * 0.03, 0, 0);
+  rot('Spine01', -br * 0.012, 0, 0);
+  for (const s of ['L', 'R']) rot(s + '_Clavicle', 0, 0, SIDE(s) * br * 0.03);
+  rot('Head', br * 0.012, 0, 0);
+  // micro movimiento de cabeza y cuerpo
+  rot('Head', nz(time * 0.6, 1) * 0.035, nz(time * 0.5, 2) * 0.05, nz(time * 0.55, 3) * 0.04);
+  rot('Spine02', 0, nz(time * 0.3, 4) * 0.03, nz(time * 0.35, 5) * 0.015);
   // cambio de peso
   const ws = Math.sin(time * 0.35) * 0.5 + Math.sin(time * 0.13) * 0.5;
-  rot('Pelvis', 0, ws * 0.04, ws * 0.035);
-  rot('Waist', 0, -ws * 0.03, -ws * 0.04);
-  rot('NeckTwist01', 0, 0, ws * 0.02);
-  const relaxL = Math.max(0, ws) * 0.12, relaxR = Math.max(0, -ws) * 0.12;
+  rot('Pelvis', 0, ws * 0.05, ws * 0.04);
+  rot('Waist', 0, -ws * 0.035, -ws * 0.045);
+  rot('NeckTwist01', 0, 0, ws * 0.025);
+  const relaxL = Math.max(0, ws) * 0.13, relaxR = Math.max(0, -ws) * 0.13;
   leg('L', relaxL, relaxL * 2);
   leg('R', relaxR, relaxR * 2);
-  root.sway = ws * 0.015;
+  root.sway = ws * 0.018;
   // parpadeo
   blink.next -= dt;
-  if (blink.next <= 0 && blink.t < 0) { blink.t = 0; blink.dbl = Math.random() < 0.2; }
+  if (blink.next <= 0) triggerBlink();
   if (blink.t >= 0) {
     blink.t += dt;
-    const D = 0.16;
+    const D = 0.17;
     const v = blink.t < D ? Math.sin(blink.t / D * Math.PI) : 0;
     morph('blinkL', v); morph('blinkR', v);
     if (blink.t >= D) {
       blink.t = -1;
-      blink.next = blink.dbl ? 0.12 : 1.8 + Math.random() * 3.5;
+      blink.next = blink.dbl ? 0.12 : 1.6 + Math.random() * 3.8;
       blink.dbl = false;
     }
   }
+  // sacadas oculares
+  sacc.next -= dt;
+  if (sacc.next <= 0) {
+    sacc.tx = (Math.random() - 0.5) * 0.1; sacc.ty = (Math.random() - 0.5) * 0.14;
+    sacc.next = 0.4 + Math.random() * 2.2;
+  }
+  const sf = 1 - Math.exp(-dt * 30);
+  sacc.x += (sacc.tx - sacc.x) * sf; sacc.y += (sacc.ty - sacc.y) * sf;
+  rot('L_Eye', sacc.x, sacc.y, 0); rot('R_Eye', sacc.x, sacc.y, 0);
+  // humor: sonrisa suave que va y viene
+  mood.next -= dt;
+  if (mood.next <= 0) { mood.target = Math.random() < 0.5 ? 0.05 : 0.2 + Math.random() * 0.2; mood.next = 4 + Math.random() * 6; }
+  mood.smile += (mood.target - mood.smile) * (1 - Math.exp(-dt * 1.5));
+  morph('smile', mood.smile);
 }
 
-/* ==================== MIRADA ==================== */
-const gaze = { yaw: 0, pitch: 0, lastMouse: -10 };
+/* ==================== MIRADA (con inercia) ==================== */
+const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, lastMouse: -10 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-function gazeLayer(dt, time, mousePt) {
-  const head = rig.bones.Head;
-  head.getWorldPosition(_v);
-  const target = (time - gaze.lastMouse < 2.5 && mousePt) ? mousePt : camera.position;
-  _v2.copy(target).sub(_v);
-  // a espacio del personaje (girado por heading)
-  const c = Math.cos(-root.heading), s = Math.sin(-root.heading);
+let mousePt = null;
+function gazeLayer(dt, time) {
+  rig.bones.Head.getWorldPosition(_v);
+  const usingMouse = time - gaze.lastMouse < (IS_MOBILE ? 1.8 : 2.5) && mousePt;
+  _v2.copy(usingMouse ? mousePt : camera.position).sub(_v);
+  const c = Math.cos(-(root.heading + root.spin)), s = Math.sin(-(root.heading + root.spin));
   const lx = _v2.x * c + _v2.z * s, lz = -_v2.x * s + _v2.z * c;
   let yaw = Math.atan2(lx, lz);
   let pitch = -Math.atan2(_v2.y, Math.hypot(lx, lz));
-  if (Math.abs(yaw) > 1.6) { yaw = 0; pitch = 0; }
+  if (Math.abs(yaw) > 1.7) { yaw = 0; pitch = 0; }
+  // caminando: mira hacia donde va
+  const ww = clamp01(walk.w * 1.2);
+  yaw *= 1 - ww * 0.8; pitch = pitch * (1 - ww) + 0.08 * ww;
   yaw = THREE.MathUtils.clamp(yaw, -1.1, 1.1);
   pitch = THREE.MathUtils.clamp(pitch, -0.5, 0.6);
-  const f = 1 - Math.exp(-dt * 6);
-  gaze.yaw += (yaw - gaze.yaw) * f;
-  gaze.pitch += (pitch - gaze.pitch) * f;
-  const w = 1 - Math.min(1, walk.w * 0.6);
-  rot('NeckTwist01', gaze.pitch * 0.25, gaze.yaw * 0.3, 0, w);
-  rot('Head', gaze.pitch * 0.45, gaze.yaw * 0.45, 0, w);
-  if (Math.abs(gaze.yaw) < 1.5) rot('Spine02', 0, gaze.yaw * 0.12, 0, w);
-  const ey = THREE.MathUtils.clamp((yaw - gaze.yaw * 0.75), -0.35, 0.35) + gaze.yaw * 0.25;
-  const ep = THREE.MathUtils.clamp(pitch * 0.4, -0.25, 0.25);
+  // muelle amortiguado (ligero rebote)
+  const K = 38, D = 9.5;
+  const prevYaw = gaze.yaw;
+  gaze.vy += ((yaw - gaze.yaw) * K - gaze.vy * D) * dt;
+  gaze.vp += ((pitch - gaze.pitch) * K - gaze.vp * D) * dt;
+  gaze.yaw += gaze.vy * dt; gaze.pitch += gaze.vp * dt;
+  if (Math.abs(gaze.yaw - prevYaw) > dt * 2.5 && Math.random() < dt * 8) triggerBlink(); // parpadea al girar rápido
+  rot('NeckTwist01', gaze.pitch * 0.25, gaze.yaw * 0.28, 0);
+  rot('NeckTwist02', gaze.pitch * 0.1, gaze.yaw * 0.12, 0);
+  rot('Head', gaze.pitch * 0.4, gaze.yaw * 0.42, -gaze.yaw * 0.06);
+  rot('Spine02', 0, gaze.yaw * 0.12, 0);
+  const ey = THREE.MathUtils.clamp(yaw - gaze.yaw * 0.82, -0.35, 0.35);
+  const ep = THREE.MathUtils.clamp((pitch - gaze.pitch * 0.65) * 0.8, -0.25, 0.25);
   rot('L_Eye', ep, ey, 0); rot('R_Eye', ep, ey, 0);
 }
 
-/* ==================== CAMINAR ==================== */
-const walk = { target: null, w: 0, phase: 0, speed: 0 };
+/* ==================== CAMINAR / CORRER ==================== */
+const walk = { target: null, w: 0, run: 0, phase: 0, speed: 0, turn: 0 };
 const keys = {};
-addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === 'Shift') keys.shift = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift') keys.shift = false; });
 
 const marker = new THREE.Mesh(
-  new THREE.RingGeometry(0.12, 0.16, 40),
-  new THREE.MeshBasicMaterial({ color: 0xff7a9a, transparent: true, opacity: 0.8 })
+  new THREE.RingGeometry(0.1, 0.15, 48),
+  new THREE.MeshBasicMaterial({ color: 0xff7a9a, transparent: true, opacity: 0.85, depthWrite: false })
 );
-marker.rotation.x = -Math.PI / 2; marker.position.y = 0.005; marker.visible = false;
+marker.rotation.x = -Math.PI / 2; marker.position.y = 0.006; marker.visible = false;
 scene.add(marker);
 
-function walkLayer(dt) {
-  let dir = null;
+function walkLayer(dt, time) {
+  let dir = null, wantRun = false;
   if (!call.on) {
     const f = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
     const r = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
@@ -751,160 +967,219 @@ function walkLayer(dt) {
       const fw = new THREE.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize();
       const rt = new THREE.Vector3(-fw.z, 0, fw.x);
       dir = fw.multiplyScalar(f).add(rt.multiplyScalar(r)).normalize();
+      wantRun = !!keys.shift;
       walk.target = null; marker.visible = false;
     } else if (walk.target) {
       const d = walk.target.clone().sub(root.pos); d.y = 0;
-      if (d.length() < 0.06) { walk.target = null; marker.visible = false; }
-      else dir = d.normalize();
+      const dist = d.length();
+      if (dist < 0.07) { walk.target = null; marker.visible = false; }
+      else { dir = d.normalize(); wantRun = dist > 2.6 || walk.runLock; if (dist > 2.6) walk.runLock = true; if (dist < 0.8) walk.runLock = false; }
     }
   }
+  if (marker.visible) { const p = 1 + Math.sin(time * 6) * 0.12; marker.scale.set(p, p, p); }
   const moving = !!dir;
-  walk.speed += ((moving ? 1.05 : 0) - walk.speed) * (1 - Math.exp(-dt * 5));
-  walk.w += ((moving ? 1 : 0) - walk.w) * (1 - Math.exp(-dt * 6));
+  walk.run += ((wantRun && moving ? 1 : 0) - walk.run) * (1 - Math.exp(-dt * 3));
+  const vmax = 1.0 + walk.run * 1.6;
+  let dh = 0;
   if (moving) {
     const h = Math.atan2(dir.x, dir.z);
-    let dh = h - root.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-    root.heading += dh * (1 - Math.exp(-dt * 8));
-    const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
-    root.pos.addScaledVector(fwd, walk.speed * dt * Math.max(0, Math.cos(dh)));
-    root.pos.x = THREE.MathUtils.clamp(root.pos.x, -10, 10);
-    root.pos.z = THREE.MathUtils.clamp(root.pos.z, -10, 10);
+    dh = Math.atan2(Math.sin(h - root.heading), Math.cos(h - root.heading));
+    root.heading += dh * (1 - Math.exp(-dt * (6 + walk.run * 3)));
   }
-  walk.phase += walk.speed * dt * 5.6;
-  const k = walk.w;
-  if (k < 0.01) return;
-  const p = walk.phase;
+  const align = moving ? clamp01(Math.cos(dh) * 1.3) : 0;
+  walk.speed += ((moving ? vmax * (0.25 + 0.75 * align) : 0) - walk.speed) * (1 - Math.exp(-dt * 4.5));
+  walk.w += ((moving || walk.speed > 0.05 ? 1 : 0) - walk.w) * (1 - Math.exp(-dt * 7));
+  walk.turn += (dh * 0.6 - walk.turn) * (1 - Math.exp(-dt * 5));
+  const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
+  root.pos.addScaledVector(fwd, walk.speed * dt);
+  root.pos.x = THREE.MathUtils.clamp(root.pos.x, -9, 9);
+  root.pos.z = THREE.MathUtils.clamp(root.pos.z, -9, 9);
+
+  const freq = 0.9 + walk.speed * 0.42;           // ciclos por segundo
+  walk.phase += dt * freq * Math.PI * 2 * (walk.speed > 0.02 ? 1 : 0);
+  const k = walk.w * clamp01(walk.speed / 0.35);
+  walk.armW = k;
+  if (k < 0.01) { root.bob = 0; return; }
+  const p = walk.phase, R = walk.run;
+  const amp = 0.36 + R * 0.26;
   for (const [s, off] of [['L', 0], ['R', Math.PI]]) {
     const a = Math.sin(p + off), c = Math.cos(p + off);
-    const knee = 0.12 + Math.max(0, c) * 0.85;
-    leg(s, a * 0.42 + 0.05, knee, k);
-    rot(s + '_Foot', Math.max(0, -a) * 0.25, 0, 0, k);
-    arm(s, { fwd: -a * 0.38, bend: 0.25 + Math.max(0, -a) * 0.3 }, k);
+    const knee = 0.1 + R * 0.25 + Math.max(0, c) * (0.75 + R * 0.75);
+    leg(s, a * amp + 0.04 + R * 0.15, knee, k);
+    rot(s + '_Foot', Math.max(0, -a) * (0.25 + R * 0.2), 0, 0, k);
+    const ak = k * walk.armK[s];
+    arm(s, { down: 1.2 - R * 0.05, fwd: -a * (0.36 + R * 0.3) + R * 0.1, bend: 0.25 + R * 1.15 + Math.max(0, -a) * 0.3, twist: 0.1, palm: 0.15 }, ak);
+    fingers(s, 0.25 + R * 0.35, ak);
   }
-  rot('Pelvis', 0, Math.sin(p) * 0.12, Math.cos(p * 2) * 0.03, k);
-  rot('Waist', 0.05, -Math.sin(p) * 0.1, 0, k);
-  rot('Spine02', 0, -Math.sin(p) * 0.06, 0, k);
-  root.bob = (Math.abs(Math.cos(p)) - 0.7) * 0.03 * k;
+  rot('Pelvis', 0, Math.sin(p) * (0.12 + R * 0.06), Math.cos(p * 2) * 0.03, k);
+  rot('Waist', 0.05 + R * 0.15, -Math.sin(p) * 0.1, -walk.turn * 0.25, k);
+  rot('Spine02', R * 0.05, -Math.sin(p) * (0.06 + R * 0.04), 0, k);
+  rot('Head', -R * 0.12, Math.sin(p) * 0.04, walk.turn * 0.1, k);
+  root.bob = (Math.abs(Math.cos(p)) - 0.6) * (0.03 + R * 0.05) * k;
+  morph('mouthOpen', R * 0.2 * k);
+}
+
+/* ==================== ESCALADO (peso / cadera) ==================== */
+function applyBodyScale() {
+  const w = params.weight, h = params.hip;
+  const set = (n, x, z) => { const b = rig.bones[n]; if (b) b.scale.set(rig.restScale[n].x * x, rig.restScale[n].y, rig.restScale[n].z * z); };
+  // ejes locales: Y = a lo largo del hueso; X/Z = ancho/fondo
+  set('Waist', w, w); set('Spine02', 1 / w, 1 / w);          // cintura/barriga
+  set('Pelvis', h * w, Math.sqrt(h) * w);                     // caderas
+  for (const s of ['L', 'R']) {
+    set(s + '_Thigh', 1 / (h * w), 1 / (Math.sqrt(h) * w));  // compensa: piernas sin deformar
+    set(s + '_ThighTwist01', w * Math.sqrt(h), w * Math.sqrt(h));
+  }
 }
 
 /* ==================== VIDEOLLAMADA ==================== */
-const call = { on: false, start: 0, shake: new THREE.Vector3() };
-const callUI = document.getElementById('callUI');
-const callTimer = document.getElementById('callTimer');
+const call = { on: false, start: 0, look: null };
+const PHRASES = [
+  '¡Hola! ¿Qué tal tu día?', '¿Me oyes bien? Creo que la conexión va genial 😊', 'Hoy he estado aprendiendo a bailar 💃',
+  'Jajaja, ¿en serio?', '¿Qué estás haciendo ahora mismo?', 'Me encanta hablar contigo', 'Espera… ¿qué hora es ahí?',
+  '¿Has comido ya? Yo tengo un hambre…', 'Cuéntame algo divertido', 'Mmm… déjame pensarlo 🤔', 'Me gusta tu fondo',
+  '¿Ponemos música?', '¡Qué bien que me hayas llamado!', 'Oye, ¿te puedo contar un secreto? …Es broma 😜'
+];
+let subsT = 0, phraseIdx = (Math.random() * PHRASES.length) | 0;
+function say(text) {
+  const el = $('subs');
+  const full = text || PHRASES[(phraseIdx++) % PHRASES.length];
+  let i = 0;
+  el.textContent = ''; el.classList.add('show');
+  clearInterval(subsT);
+  subsT = setInterval(() => {
+    el.textContent = full.slice(0, ++i);
+    if (i >= full.length) { clearInterval(subsT); subsT = setTimeout(() => el.classList.remove('show'), 1800); }
+  }, 45);
+}
 function setCall(on) {
   call.on = on;
-  callUI.style.display = on ? 'block' : 'none';
-  document.getElementById('ui').style.display = on ? 'none' : 'block';
-  document.getElementById('hint').style.display = on ? 'none' : 'block';
+  $('callUI').style.display = on ? 'block' : 'none';
+  for (const id of ['btnMenu', 'btnCall']) $(id).style.display = on ? 'none' : 'flex';
+  $('dock').style.display = on ? 'none' : 'flex';
+  if (on) $('panel').classList.add('closed');
   controls.enabled = !on;
   walk.target = null; marker.visible = false;
   if (on) {
     call.start = performance.now();
-    // girar hacia la cámara actual y saludar
-    nextAuto = 4;
+    call.look = null;
     play('saludar');
+    setTimeout(() => say('¡Holaaa! ¿Me ves bien? 👋'), 500);
+    nextAuto = 4;
   } else {
     stopSelfCam();
+    $('subs').classList.remove('show');
     camera.fov = 32; camera.updateProjectionMatrix();
     resetSceneCamera();
   }
 }
-document.getElementById('btnCall').onclick = () => setCall(true);
-document.getElementById('btnHang').onclick = () => setCall(false);
-document.getElementById('btnMic').onclick = e => e.currentTarget.classList.toggle('off');
+$('btnCall').onclick = () => setCall(true);
+$('btnHang').onclick = () => setCall(false);
+$('btnMic').onclick = e => {
+  const off = e.currentTarget.classList.toggle('off');
+  e.currentTarget.textContent = off ? '🔇' : '🎙️';
+  if (off) { play('encoger'); say('Uy, te has silenciado 🙊'); }
+};
 
 let selfStream = null;
 async function toggleSelfCam(btn) {
   if (selfStream) { stopSelfCam(); return; }
   try {
-    selfStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-    const v = document.getElementById('selfVideo');
-    v.srcObject = selfStream;
-    document.getElementById('selfView').classList.add('live');
+    selfStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    $('selfVideo').srcObject = selfStream;
+    $('selfView').classList.add('live');
     btn.classList.remove('off');
+    play('saludar'); say('¡Ahora te veo! 😍');
   } catch (err) {
     console.warn('Cámara no disponible', err);
+    say('No puedo ver tu cámara 😢');
   }
 }
 function stopSelfCam() {
   if (selfStream) selfStream.getTracks().forEach(t => t.stop());
   selfStream = null;
-  document.getElementById('selfView').classList.remove('live');
-  document.getElementById('btnCam').classList.add('off');
+  $('selfView').classList.remove('live');
+  $('btnCam').classList.add('off');
 }
-document.getElementById('btnCam').onclick = e => toggleSelfCam(e.currentTarget);
+$('btnCam').onclick = e => toggleSelfCam(e.currentTarget);
 
+const _head = new THREE.Vector3();
 function callCamera(dt, time) {
-  const head = rig.bones.Head.getWorldPosition(new THREE.Vector3());
-  const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
-  // "mano que sujeta el móvil": deriva lenta
+  rig.bones.Head.getWorldPosition(_head);
+  const h = root.heading;
+  const fwd = new THREE.Vector3(Math.sin(h), 0, Math.cos(h));
+  const portrait = camera.aspect < 0.8;
   const n = new THREE.Vector3(
     Math.sin(time * 0.7) * 0.012 + Math.sin(time * 1.9) * 0.004,
     Math.sin(time * 0.9 + 1) * 0.01 + Math.sin(time * 2.3) * 0.003,
     Math.sin(time * 0.5 + 2) * 0.015
   );
-  const desired = head.clone().addScaledVector(fwd, 1.35).add(new THREE.Vector3(0, 0.04, 0)).add(n);
+  const desired = _head.clone().addScaledVector(fwd, portrait ? 1.15 : 1.35).add(new THREE.Vector3(0, portrait ? 0.0 : 0.04, 0)).add(n);
   const f = 1 - Math.exp(-dt * 4);
   camera.position.lerp(desired, f);
-  const look = head.clone().add(new THREE.Vector3(0, -0.04, 0));
+  const look = _head.clone().add(new THREE.Vector3(0, portrait ? -0.12 : -0.04, 0));
   call.look = call.look ? call.look.lerp(look, f) : look;
   camera.lookAt(call.look);
-  if (camera.fov !== 34) { camera.fov = 34; camera.updateProjectionMatrix(); }
+  const fov = portrait ? 46 : 34;
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   const s = Math.floor((performance.now() - call.start) / 1000);
-  callTimer.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  $('callTimer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  $('speaking').classList.toggle('on', playing.some(p => p.name === 'hablar' || p.name === 'reir'));
 }
 function resetSceneCamera() {
-  const t = root.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
+  const t = root.pos.clone().add(new THREE.Vector3(0, 0.95, 0));
   controls.target.copy(t);
-  camera.position.copy(t).add(new THREE.Vector3(0, 0.25, 2.8));
+  const portrait = camera.aspect < 0.8;
+  camera.position.copy(t).add(new THREE.Vector3(0, 0.25, portrait ? 4.6 : 3.0));
   controls.update();
 }
 
 /* ==================== UI DE ANIMACIONES ==================== */
-const actBox = document.getElementById('actions');
-const reactBox = document.getElementById('reactions');
 for (const [name, a] of Object.entries(ACTIONS)) {
   const b = document.createElement('button');
-  b.textContent = a.label; b.className = 'act';
+  b.textContent = a.e + ' ' + a.label;
   b.onclick = () => play(name);
-  actBox.appendChild(b);
-  const r = document.createElement('button');
-  r.textContent = a.label.split(' ')[0]; r.title = a.label.slice(2).trim();
-  r.onclick = () => play(name);
-  reactBox.appendChild(r);
+  $('actions').appendChild(b);
+  for (const box of ['dock', 'reactions']) {
+    if (box === 'reactions' && ['saltar', 'girar', 'bailar', 'estirar'].includes(name)) continue;
+    const r = document.createElement('button');
+    r.textContent = a.e; r.title = a.label; r.dataset.act = name;
+    r.onclick = () => play(name);
+    $(box).appendChild(r);
+  }
 }
-document.getElementById('togAuto').onchange = e => { autoMode = e.target.checked; };
+$('togAuto').onchange = e => { autoMode = e.target.checked; };
 
 /* ==================== INTERACCIÓN ==================== */
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
-let mousePt = null;
-const down = { x: 0, y: 0, t: 0 };
-
+const down = { x: 0, y: 0, t: 0, id: -1 };
+let meshCache = null;
 function modelMeshes() {
-  const meshes = [];
-  model.traverse(o => { if (o.isMesh && o.visible) meshes.push(o); });
-  return meshes;
+  if (!meshCache) { meshCache = []; model.traverse(o => { if (o.isMesh) meshCache.push(o); }); }
+  return meshCache.filter(m => m.visible);
 }
 function setMouse(ev) {
   mouse.x = (ev.clientX / innerWidth) * 2 - 1;
   mouse.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
 }
-
-renderer.domElement.addEventListener('pointermove', ev => {
+function updateLookPoint(ev) {
   if (!model) return;
   setMouse(ev);
   const d = camera.position.distanceTo(rig.bones.Head.getWorldPosition(_v));
   mousePt = raycaster.ray.at(d, new THREE.Vector3());
   gaze.lastMouse = clock.elapsedTime;
-});
+}
+renderer.domElement.addEventListener('pointermove', updateLookPoint);
 renderer.domElement.addEventListener('pointerdown', ev => {
   down.x = ev.clientX; down.y = ev.clientY; down.t = performance.now();
+  updateLookPoint(ev);
+  if (IS_MOBILE && !$('panel').classList.contains('closed')) $('panel').classList.add('closed');
 });
 renderer.domElement.addEventListener('pointerup', ev => {
   if (!model) return;
-  if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6 || performance.now() - down.t > 500) return;
+  if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 8 || performance.now() - down.t > 450) return;
   setMouse(ev);
   const hits = raycaster.intersectObjects(modelMeshes(), false);
   if (hits.length) { onModelClick(hits[0].point); return; }
@@ -912,58 +1187,73 @@ renderer.domElement.addEventListener('pointerup', ev => {
   const fh = raycaster.intersectObject(floor, false);
   if (fh.length) {
     walk.target = fh[0].point.clone(); walk.target.y = 0;
-    marker.position.set(walk.target.x, 0.005, walk.target.z);
+    marker.position.set(walk.target.x, 0.006, walk.target.z);
     marker.visible = true;
   }
 });
 
+let lastTouch = 0;
 function onModelClick(point) {
-  // punto en el espacio del personaje (metros, sin rotación)
   const d = point.clone().sub(root.pos);
-  const c = Math.cos(-root.heading), s = Math.sin(-root.heading);
-  const lx = d.x * c + d.z * s, ly = d.y;
+  const c = Math.cos(-(root.heading + root.spin)), s = Math.sin(-(root.heading + root.spin));
+  const lx = d.x * c + d.z * s, ly = d.y - (root.lift || 0);
+  const now = performance.now();
+  const rapid = now - lastTouch < 600; lastTouch = now;
   if (ly > 1.1 && ly < 1.38) {
-    const sideL = Math.sign(lx) === rig.sL;
     if (Math.abs(lx) < 0.03) {
       kickBreast('L', new THREE.Vector3(-0.3, 0.5, 0.2));
       kickBreast('R', new THREE.Vector3(0.3, 0.5, 0.2));
     } else {
       const dir = new THREE.Vector3(lx, ly - 1.25, 0.3).normalize().multiplyScalar(0.9);
-      kickBreast(sideL ? 'L' : 'R', dir);
+      kickBreast(Math.sign(lx) === rig.sL ? 'L' : 'R', dir);
     }
-    play('sorpresa');
+    play(rapid ? 'negar' : 'sorpresa');
   } else if (ly > 1.38) {
-    play(Math.random() < 0.5 ? 'reir' : 'guino');
+    play(rapid ? 'timida' : ['reir', 'guino', 'asentir', 'paz'][(Math.random() * 4) | 0]);
   } else {
-    kickBreast('L', new THREE.Vector3((Math.random() - 0.5) * 0.25, 0.35, 0.15));
-    kickBreast('R', new THREE.Vector3((Math.random() - 0.5) * 0.25, 0.35, 0.15));
+    play(['encoger', 'timida', 'reir'][(Math.random() * 3) | 0]);
   }
 }
 
 /* ==================== BUCLE ==================== */
 const clock = new THREE.Clock();
-const fpsEl = document.getElementById('fps');
-let frameCount = 0;
-let lastFps = performance.now();
+let frameDt = 1 / 60;
+let frameCount = 0, lastFps = performance.now();
 const _prevRoot = new THREE.Vector3();
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  frameDt = dt;
 
   if (model) {
     _prevRoot.copy(root.pos);
-    baseLayer(dt, time);
-    walkLayer(dt);
+    legState.L.a = legState.L.knee = legState.R.a = legState.R.knee = 0;
+    root.lift = 0; root.spin = 0;
 
-    // acciones
-    if (autoMode && walk.w < 0.1) {
+    // ¿cuánto controlan los brazos las acciones / el caminar?
+    const busy = { L: 0, R: 0 };
+    for (const p of playing) {
+      const a = ACTIONS[p.name], k = env(p.t, a.dur);
+      if (a.arms === false) continue;
+      if (a.arms !== 'R') busy.L = Math.max(busy.L, k);
+      if (a.arms !== 'L') busy.R = Math.max(busy.R, k);
+    }
+    walk.armK = { L: 1 - busy.L, R: 1 - busy.R };
+    walkLayer(dt, time);
+    const wk = walk.armW || 0;
+    for (const s of ['L', 'R']) armFree[s] = (1 - busy[s]) * (1 - wk);
+    baseLayer(dt, time, Math.min(armFree.L, armFree.R));
+
+    if (autoMode && walk.w < 0.1 && !walk.target) {
       nextAuto -= dt;
       if (nextAuto <= 0 && playing.length === 0) {
         const pool = call.on ? CALL_POOL : AUTO_POOL;
-        play(pool[Math.floor(Math.random() * pool.length)]);
-        nextAuto = (call.on ? 1.5 : 3) + Math.random() * 4;
+        let pick; do { pick = pool[(Math.random() * pool.length) | 0]; } while (pick === lastAuto && pool.length > 1);
+        lastAuto = pick;
+        play(pick);
+        nextAuto = (call.on ? 1.5 : 3.5) + Math.random() * 4;
       }
     }
     for (let i = playing.length - 1; i >= 0; i--) {
@@ -972,56 +1262,67 @@ function animate() {
       if (p.t >= a.dur) { playing.splice(i, 1); continue; }
       a.fn(p.t, env(p.t, a.dur));
     }
-    gazeLayer(dt, time, mousePt);
-
-    // personalización
-    if (leftBreastBone && rightBreastBone) {
-      leftBreastBone.scale.setScalar(params.bust);
-      rightBreastBone.scale.setScalar(params.bust);
-    }
-    if (hipBone) {
-      hipBone.scale.x = params.hip;
-      hipBone.scale.z = params.hip;
-      hipBone.scale.y = params.weight;
-    }
+    gazeLayer(dt, time);
+    for (const b of document.querySelectorAll('#dock button, #reactions button')) b.classList.toggle('on', playing.some(p => p.name === b.dataset.act));
 
     applyPose();
+    applyBodyScale();
     updateBreastPhysics(dt);
 
-    // raíz
-    const c = Math.cos(root.heading);
-    model.position.set(root.pos.x + (root.sway || 0) * c, root.y + (root.bob || 0), root.pos.z - (root.sway || 0) * Math.sin(root.heading));
-    model.rotation.y = root.heading;
+    // pies en el suelo: baja la raíz lo que se acorta la pierna más estirada
+    const drop = (THIGH + CALF) - Math.max(legHeight('L'), legHeight('R'));
+    const h = root.heading + root.spin;
+    model.position.set(
+      root.pos.x + root.sway * Math.cos(h),
+      root.y - drop + root.bob + root.lift,
+      root.pos.z - root.sway * Math.sin(h)
+    );
+    model.rotation.y = h;
+    blob.position.set(root.pos.x, 0.004, root.pos.z);
+    const bs = 1 - Math.min(0.5, root.lift * 1.5);
+    blob.scale.set(bs, bs, bs); blob.material.opacity = bs;
+    glow.position.set(root.pos.x, 0.003, root.pos.z);
+    key.position.set(root.pos.x + 2.8, 5.5, root.pos.z + 3.8);
+    key.target.position.set(root.pos.x, 0.8, root.pos.z);
 
-    // cámara
-    if (call.on) {
-      callCamera(dt, time);
-    } else {
+    if (call.on) callCamera(dt, time);
+    else {
       const delta = root.pos.clone().sub(_prevRoot);
       controls.target.add(delta);
       camera.position.add(delta);
       controls.update();
     }
-  } else {
-    controls.update();
+  } else controls.update();
+
+  // partículas
+  if (fx.visible) {
+    const pa = fxGeo.attributes.position;
+    for (let i = 0; i < FX_N; i++) {
+      let y = pa.getY(i) + dt * (0.05 + (fxSeed[i] % 1) * 0.08);
+      if (y > 3.4) y = 0;
+      pa.setY(i, y);
+      pa.setX(i, pa.getX(i) + Math.sin(time * 0.5 + fxSeed[i]) * dt * 0.03);
+    }
+    pa.needsUpdate = true;
   }
 
   renderer.render(scene, camera);
-
   frameCount++;
   if (performance.now() - lastFps > 1000) {
-    fpsEl.textContent = frameCount + ' fps';
-    frameCount = 0;
-    lastFps = performance.now();
+    $('fps').textContent = frameCount + ' fps';
+    frameCount = 0; lastFps = performance.now();
   }
 }
 animate();
 
-addEventListener('resize', () => {
+function onResize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', onResize);
+addEventListener('orientationchange', () => setTimeout(onResize, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clock.getDelta(); });
 </script>
 </body>
 </html>
