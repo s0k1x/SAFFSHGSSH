@@ -1032,7 +1032,8 @@ function walkLayer(dt, time) {
   const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
   {
     const nx = root.pos.x + fwd.x * walk.speed * dt, nz = root.pos.z + fwd.z * walk.speed * dt;
-    if (nav.libre(nx, nz) || !nav.libre(root.pos.x, root.pos.z)) { root.pos.x = nx; root.pos.z = nz; }
+    // siguiendo un camino A* ya va por zonas libres; el bloqueo es para el teclado
+    if (walk.target || nav.libre(nx, nz) || !nav.libre(root.pos.x, root.pos.z)) { root.pos.x = nx; root.pos.z = nz; }
     else if (nav.libre(nx, root.pos.z)) root.pos.x = nx;            // desliza a lo largo del mueble
     else if (nav.libre(root.pos.x, nz)) root.pos.z = nz;
     else { walk.speed *= 0.5; }
