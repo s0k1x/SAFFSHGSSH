@@ -514,6 +514,7 @@ const BUST_DEPTH = 6;      // cm: distancia aprox. de la base a la punta
 const BOUNCE_CM = 5;       // cm de desplazamiento máximo por el rebote
 const _bo = new THREE.Vector3();
 function updateBreastPhysics(dt) {
+  if (dt < 1e-4) return;
   const k = 38 - params.bounce * 16;
   const damp = 6.0 + params.bounce * 4.0;
   for (const side of ['L', 'R']) {
@@ -524,6 +525,7 @@ function updateBreastPhysics(dt) {
     p.vel.addScaledVector(acc, dt);
     p.off.addScaledVector(p.vel, dt);
     p.off.clampLength(0, 0.3);
+    if (!isFinite(p.off.x + p.off.y + p.off.z)) { p.off.set(0, 0, 0); p.vel.set(0, 0, 0); }
     bone.rotation.x = p.baseRot.x + p.off.y * 0.5;
     bone.rotation.z = p.baseRot.z + (side === 'L' ? -1 : 1) * p.off.x * 0.4;
     bone.rotation.y = p.baseRot.y;
@@ -540,6 +542,7 @@ function updateBreastPhysics(dt) {
 const _hc = new THREE.Vector3(), _ht = new THREE.Vector3();
 const hair = { off: new THREE.Vector3(), vel: new THREE.Vector3(), prevTip: null, prevVel: new THREE.Vector3(), tipLocal: null };
 function hairPhysics(dt) {
+  if (dt < 1e-4) return;
   const head = rig.bones.Head;
   head.getWorldPosition(_hc); _hc.y += 0.085;
   if (!hair.tipLocal) { hair.tipLocal = head.worldToLocal(_hc.clone().add(new THREE.Vector3(0, -0.13, -0.04))); }
@@ -553,12 +556,14 @@ function hairPhysics(dt) {
   hair.vel.addScaledVector(acc, -dt * 0.9);
   hair.vel.addScaledVector(hair.off, -K * dt).addScaledVector(hair.vel, -D * dt);
   hair.off.addScaledVector(hair.vel, dt).clampLength(0, 0.06);
+  if (!isFinite(hair.off.x + hair.off.y + hair.off.z)) { hair.off.set(0, 0, 0); hair.vel.set(0, 0, 0); }
   hairU.uHairOff.value.copy(hair.off);
   hairU.uHeadC.value.copy(_hc);
 }
 
 const iner = { prev: null, prevVel: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3() };
 function inertiaLayer(dt) {
+  if (dt < 1e-4) return;
   const p = new THREE.Vector3(root.pos.x, model.position.y, root.pos.z);
   if (!iner.prev) { iner.prev = p; return; }
   const vel = p.clone().sub(iner.prev).divideScalar(dt);
@@ -573,6 +578,7 @@ function inertiaLayer(dt) {
   iner.v.y += (-ay * G * 0.6 - iner.s.y * K - iner.v.y * D) * dt;
   iner.v.z += (-az * G - iner.s.z * K - iner.v.z * D) * dt;
   iner.s.addScaledVector(iner.v, dt).clampLength(0, 0.3);
+  if (!isFinite(iner.s.x + iner.s.y + iner.s.z)) { iner.s.set(0, 0, 0); iner.v.set(0, 0, 0); return; }
   const s = iner.s;
   // torso que se queda atrás / se va adelante, brazos con inercia, rodillas al aterrizar
   rot('Waist', s.z * 0.8, 0, -s.x * 0.6);
