@@ -444,10 +444,15 @@ loader.load('./model.glb', (gltf) => {
       if (obj.name.endsWith('R_Breast')) rightBreastBone = obj;
     }
   });
+  model.updateMatrixWorld(true);
   for (const [s, b] of [['L', leftBreastBone], ['R', rightBreastBone]]) {
     if (!b) continue;
     breastPhysics[s].baseRot = b.rotation.clone();
     breastPhysics[s].basePos = b.position.clone();
+    // el hueso tiene el pivote en la punta: guardamos "hacia delante" en ejes del padre
+    // para escalar respecto a la base (desplazando la punta) y para el rebote
+    breastPhysics[s].toParent = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
+      .multiply(model.getWorldQuaternion(new THREE.Quaternion()));
   }
 
   scene.add(model);
@@ -492,6 +497,9 @@ function kickBreast(side, force) {
   if (!p) return;
   p.vel.add(force.clone().multiplyScalar(1.0 + params.bounce * 1.8));
 }
+const BUST_DEPTH = 6;      // cm: distancia aprox. de la base a la punta
+const BOUNCE_CM = 5;       // cm de desplazamiento máximo por el rebote
+const _bo = new THREE.Vector3();
 function updateBreastPhysics(dt) {
   const k = 38 - params.bounce * 16;
   const damp = 6.0 + params.bounce * 4.0;
@@ -500,18 +508,29 @@ function updateBreastPhysics(dt) {
     const bone = side === 'L' ? leftBreastBone : rightBreastBone;
     if (!bone || !p.baseRot) continue;
     const acc = p.off.clone().multiplyScalar(-k).add(p.vel.clone().multiplyScalar(-damp));
-    acc.y -= 2.2;
     p.vel.addScaledVector(acc, dt);
     p.off.addScaledVector(p.vel, dt);
-    p.off.clampLength(0, 0.22);
-    bone.rotation.x = p.baseRot.x + p.off.y * 0.9;
-    bone.rotation.z = p.baseRot.z + (side === 'L' ? -1 : 1) * p.off.x * 0.85;
-    bone.rotation.y = p.baseRot.y + p.off.z * 0.3;
-    bone.position.x = p.basePos.x + p.off.x * 0.04;
-    bone.position.y = p.basePos.y + p.off.y * 0.05;
-    bone.position.z = p.basePos.z + p.off.z * 0.06;
-    bone.scale.setScalar(params.bust);
+    p.off.clampLength(0, 0.3);
+    bone.rotation.x = p.baseRot.x + p.off.y * 0.5;
+    bone.rotation.z = p.baseRot.z + (side === 'L' ? -1 : 1) * p.off.x * 0.4;
+    bone.rotation.y = p.baseRot.y;
+    // tamaño: escala respecto a la base → la punta avanza (s-1)·profundidad
+    const sc = params.bust;
+    _bo.set(p.off.x * BOUNCE_CM / 0.3, p.off.y * BOUNCE_CM / 0.3, p.off.z * BOUNCE_CM / 0.3 + (sc - 1) * BUST_DEPTH);
+    _bo.applyQuaternion(p.toParent);
+    bone.position.copy(p.basePos).add(_bo);
+    bone.scale.setScalar(sc);
   }
+}
+// el cuerpo en movimiento también hace rebotar (caminar, saltar…)
+const _lastRootY = { y: 0, v: 0 };
+function bodyBounce(dt, y) {
+  const v = (y - _lastRootY.y) / Math.max(dt, 1e-3);
+  const a = (v - _lastRootY.v) / Math.max(dt, 1e-3);
+  _lastRootY.y = y; _lastRootY.v = v;
+  if (!isFinite(a)) return;
+  const f = THREE.MathUtils.clamp(-a * 0.004, -1.5, 1.5) * dt * (0.4 + params.bounce);
+  for (const s of ['L', 'R']) breastPhysics[s].vel.y += f;
 }
 
 /* ==================== RIG (animación procedural) ====================
@@ -1355,6 +1374,7 @@ function animate() {
       root.pos.z - root.sway * Math.sin(h)
     );
     model.rotation.y = h;
+    bodyBounce(dt, model.position.y);
     blob.position.set(root.pos.x, 0.004, root.pos.z);
     const bs = 1 - Math.min(0.5, root.lift * 1.5);
     blob.scale.set(bs, bs, bs); blob.material.opacity = bs;
