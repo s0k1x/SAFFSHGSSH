@@ -924,6 +924,7 @@ function setupRig() {
   root.pos.set(model.position.x, 0, model.position.z);
   root.y = model.position.y;
   root.y0 = root.y;
+  setupLandmarks();
   aplicarAspecto();
   equiparAccesorios();
 }
@@ -1030,14 +1031,16 @@ const STANCES = {
   },
   manosJuntas(k, t) {
     for (const s of ['L', 'R']) {
-      sarm(s, { down: 1.12, fwd: 0.55, twist: -0.8, bend: 1.4, palm: -0.2, hand: 0.15 }, k);
+      sarm(s, { palm: -0.2, hand: 0.15 }, k);
       sfingers(s, 0.45, k);
+      ik(s, 'raiz', [SIDE(s) * 0.035, 0.86, 0.17], k * armFree[s]);      // manos juntas delante, a la altura de la cadera
     }
     rot('Head', 0.04, 0, 0, k);
   },
   manoCadera(k, t) {
-    sarm('R', { down: 0.78, fwd: -0.18, twist: -0.55, bend: 1.75, hand: 0.35, palm: 0.2 }, k);
+    sarm('R', { palm: 0.2, hand: 0.35 }, k);
     sfingers('R', 0.35, k);
+    ik('R', 'caderaR', [SIDE('R') * 0.02, 0, 0], k * armFree.R, [SIDE('R') * 1, -0.3, -0.6]);
     sarm('L', { down: 1.2, fwd: 0.12, bend: 0.2, twist: 0.15, palm: 0.15 }, k);
     sfingers('L', 0.22, k);
     rot('Pelvis', 0, 0, -0.06, k); rot('Waist', 0, 0, 0.07, k);
@@ -1045,8 +1048,9 @@ const STANCES = {
   },
   manosAtras(k, t) {
     for (const s of ['L', 'R']) {
-      sarm(s, { down: 1.18, fwd: -0.32, twist: -1.2, bend: 0.85, palm: 0.2 }, k);
+      sarm(s, { palm: 0.2 }, k);
       sfingers(s, 0.4, k);
+      ik(s, 'raiz', [SIDE(s) * 0.04, 0.88, -0.17], k * armFree[s], [SIDE(s) * 1, -0.6, -0.2]);   // manos cogidas a la espalda
     }
     rot('Spine02', -0.05, 0, 0, k);
   }
@@ -1101,7 +1105,89 @@ function talkMouth(t, k) {
 
 /* ---------- API que reciben los archivos de /animaciones ---------- */
 const poseArmK = { L: 1, R: 1 };
-const A = { arm, finger, fingers, leg, rot, morph, SIDE, env, seg, sm, clamp01, root, talkMouth, armK: s => poseArmK[s] };
+/* ---------- cinemática inversa (IK) de brazos ----------
+   Las animaciones piden "pon la mano derecha en la boca" con A.ik('R', 'boca', [x,y,z], peso)
+   y aquí se calcula hombro y codo para que la mano llegue exactamente a ese punto.
+   Los puntos (landmarks) se miden en reposo respecto a un hueso y siguen al cuerpo. */
+const ikReq = [];
+const LM = {};
+function ik(side, lugar, off = [0, 0, 0], k = 1, polo = null) { if (k > 0.002) ikReq.push({ side, lugar, off, k, polo }); }
+const _v3a = new THREE.Vector3(), _v3b = new THREE.Vector3(), _q3a = new THREE.Quaternion(), _q3b = new THREE.Quaternion();
+function setupLandmarks() {
+  model.updateMatrixWorld(true);
+  const B = rig.bones, wp = n => B[n].getWorldPosition(new THREE.Vector3()).sub(model.position).divideScalar(1);
+  const ojoL = wp('L_Eye'), ojoR = wp('R_Eye'), ojos = ojoL.clone().add(ojoR).multiplyScalar(0.5);
+  const S = rig.sL;   // lado izquierdo (+1 o -1 en X)
+  const def = {
+    boca:      ['Head', ojos.clone().add(new THREE.Vector3(0, -0.062, 0.03))],
+    barbilla:  ['Head', ojos.clone().add(new THREE.Vector3(0, -0.105, 0.025))],
+    ojoL:      ['Head', ojoL.clone().add(new THREE.Vector3(0, 0, 0.04))],
+    ojoR:      ['Head', ojoR.clone().add(new THREE.Vector3(0, 0, 0.04))],
+    mejillaR:  ['Head', ojos.clone().add(new THREE.Vector3(-S * 0.055, -0.04, 0.035))],
+    cabezaArriba: ['Head', ojos.clone().add(new THREE.Vector3(0, 0.1, -0.03))],
+    cabezaR:   ['Head', ojos.clone().add(new THREE.Vector3(-S * 0.085, 0.05, -0.04))],
+    caderaL:   ['Pelvis', wp('Pelvis').add(new THREE.Vector3(S * 0.155, 0.04, 0.0))],
+    caderaR:   ['Pelvis', wp('Pelvis').add(new THREE.Vector3(-S * 0.155, 0.04, 0.0))],
+    pecho:     ['Spine02', wp('Spine02').add(new THREE.Vector3(0, 0.02, 0.14))],
+    delante:   ['Spine02', wp('Spine02').add(new THREE.Vector3(0, -0.08, 0.34))],
+    rodillaL:  ['L_Calf', wp('L_Calf').add(new THREE.Vector3(0, 0.04, 0.03))],
+    rodillaR:  ['R_Calf', wp('R_Calf').add(new THREE.Vector3(0, 0.04, 0.03))],
+    musloL:    ['L_Thigh', wp('L_Thigh').lerp(wp('L_Calf'), 0.6).add(new THREE.Vector3(0, 0.07, 0))],
+    musloR:    ['R_Thigh', wp('R_Thigh').lerp(wp('R_Calf'), 0.6).add(new THREE.Vector3(0, 0.07, 0))],
+    brazoL:    ['L_Upperarm', wp('L_Upperarm').lerp(wp('L_Forearm'), 0.55).add(new THREE.Vector3(0, 0, 0.05))],
+    brazoR:    ['R_Upperarm', wp('R_Upperarm').lerp(wp('R_Forearm'), 0.55).add(new THREE.Vector3(0, 0, 0.05))]
+  };
+  for (const k in def) { const [bone, p] = def[k]; LM[k] = { bone, off: p.sub(wp(bone)) }; }
+}
+// punto en el mundo: landmark + desplazamiento en ejes del personaje (ambos siguen al hueso)
+function landmarkWorld(lugar, off, out) {
+  const hs = aspecto.altura || 1;
+  if (lugar === 'raiz') {
+    _q3a.setFromAxisAngle(_v3a.set(0, 1, 0), root.heading);
+    return out.set(off[0], off[1], off[2]).applyQuaternion(_q3a).multiplyScalar(hs).add(_v3b.set(root.pos.x, 0, root.pos.z));
+  }
+  const L = LM[lugar];
+  const b = rig.bones[L.bone];
+  b.getWorldQuaternion(_q3a).multiply(rig.w0i[L.bone]);              // giro del hueso respecto al reposo
+  out.copy(L.off).add(_v3a.set(off[0], off[1], off[2])).applyQuaternion(_q3a).multiplyScalar(hs);
+  return out.add(b.getWorldPosition(_v3b));
+}
+function girarHueso(bone, hijoW, objW, k) {
+  const p = bone.getWorldPosition(new THREE.Vector3());
+  const a = hijoW.clone().sub(p).normalize(), b = objW.clone().sub(p).normalize();
+  const qd = new THREE.Quaternion().setFromUnitVectors(a, b);
+  const nuevo = qd.multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
+  const local = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(nuevo);
+  bone.quaternion.slerp(local, k);
+  bone.updateMatrixWorld(true);
+}
+function solveIK() {
+  if (!ikReq.length) return;
+  const T = new THREE.Vector3();
+  for (const r of ikReq) {
+    const S = r.side, B = rig.bones, up = B[S + '_Upperarm'], fo = B[S + '_Forearm'], ha = B[S + '_Hand'], mid = B[S + '_Mid1'];
+    landmarkWorld(r.lugar, r.off, T);
+    const s = up.getWorldPosition(new THREE.Vector3()), e0 = fo.getWorldPosition(new THREE.Vector3());
+    const h0 = ha.getWorldPosition(new THREE.Vector3()), p0 = mid.getWorldPosition(new THREE.Vector3());
+    const L1 = s.distanceTo(e0), L2 = e0.distanceTo(h0) + h0.distanceTo(p0) * 0.6;   // hasta la palma
+    const dir = T.clone().sub(s); const d = THREE.MathUtils.clamp(dir.length(), 0.05, (L1 + L2) * 0.999); dir.normalize();
+    // polo: el codo hacia abajo, un poco hacia fuera y atrás (o el que pida la animación)
+    const pl = r.polo || [SIDE(S) * 0.6, -1, -0.35];
+    const pole = new THREE.Vector3(pl[0], pl[1], pl[2]).applyAxisAngle(_v3a.set(0, 1, 0), root.heading);
+    pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const E = s.clone().addScaledVector(dir, a).addScaledVector(pole, h);
+    girarHueso(up, e0, E, r.k);
+    const e1 = fo.getWorldPosition(new THREE.Vector3());
+    const pMano = ha.getWorldPosition(new THREE.Vector3()).lerp(mid.getWorldPosition(new THREE.Vector3()), 0.6);
+    girarHueso(fo, pMano, s.clone().addScaledVector(dir, d), r.k);
+    r.err = mid.getWorldPosition(new THREE.Vector3()).lerp(ha.getWorldPosition(new THREE.Vector3()), 0.4).distanceTo(T);
+  }
+  ikLast = ikReq.map(r => ({ side: r.side, lugar: r.lugar, k: r.k, err: r.err }));
+  ikReq.length = 0;
+}
+let ikLast = [];
+const A = { arm, finger, fingers, leg, rot, morph, SIDE, env, seg, sm, clamp01, root, talkMouth, ik, armK: s => poseArmK[s] };
 
 /* ---------- poses mantenidas (agachada, sentada…) ---------- */
 const poseSt = { cur: null, w: {} };
@@ -2246,6 +2332,8 @@ function animate() {
       root.pos.z - root.sway * Math.sin(h)
     );
     model.rotation.set(-Math.PI / 2 * lie, h, 0);
+    model.updateMatrixWorld(true);
+    solveIK();
     hairPhysics(dt);
     casa.update(dt, time);
     actualizarProp();
