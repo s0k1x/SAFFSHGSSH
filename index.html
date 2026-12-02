@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#120d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Aiko 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --accent:#ff7a9a; --accent2:#ffb0c0; --glass:rgba(18,12,16,0.72); --line:rgba(255,255,255,0.1);
@@ -159,6 +161,86 @@
     #btnCall span{display:none}
     #btnCall{padding:0;width:46px;border-radius:50%}
   }
+
+  /* ===================== DISEÑO DEL HUD =====================
+     VOICE  occasion: un juego tranquilo de vida diaria
+     IDEA   la interfaz de un "life sim": tarjeta de estado, pestañas y creador por pasos
+     PICTURE la propia chica en 3D, siempre grande; la UI se queda en los bordes
+     COLOUR ciruela #1a0f1f de fondo, tinta blanca, rosa #ff8fa3 acento, lila #8f7aa8 apoyo
+     TYPE   Fredoka (títulos y botones) + Inter (texto)
+     LAYOUT portátil: estado arriba izquierda, llamada arriba derecha, chat y gestos abajo;
+            creador como tarjeta a la derecha con ella a la izquierda. Móvil: tarjeta abajo. */
+  :root{--plum:#1a0f1f;--plum2:#2a1a31;--plumLine:rgba(255,220,235,0.12);--rose:#ff8fa3;--rose2:#ffb3c1;--dusk:#8f7aa8;--accent:var(--rose);--accent2:var(--rose2);
+    --glass:rgba(26,15,31,0.82);--line:var(--plumLine);--display:'Fredoka',ui-rounded,'Segoe UI',system-ui,sans-serif;--text:'Inter',system-ui,-apple-system,sans-serif}
+  html,body{font-family:var(--text)}
+  button{font-family:var(--display)}
+  #hud{position:fixed;z-index:15;top:calc(12px + var(--sat));left:calc(12px + var(--sal));display:flex;gap:10px;align-items:stretch;
+    background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:8px 14px 8px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .hudIcon{width:44px;border:none;border-radius:12px;background:var(--plum2);color:#fff;font-size:18px;cursor:pointer}
+  .hudIcon:active{transform:scale(.94)}
+  .hudInfo{display:flex;flex-direction:column;gap:3px;min-width:132px}
+  .hudName{display:flex;align-items:center;gap:7px;font-family:var(--display);font-size:16px;font-weight:600;line-height:1.1}
+  .ava{width:22px;height:22px;border-radius:50%;background:var(--rose);color:var(--plum);display:grid;place-items:center;font-size:12px;font-weight:600}
+  .hudMood{font-size:12.5px;opacity:.75;white-space:nowrap}
+  .hudBars{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:2px}
+  .hudBars i{height:5px;border-radius:3px;background:rgba(255,255,255,0.12);overflow:hidden;position:relative}
+  .hudBars i b{position:absolute;inset:0;width:0;border-radius:3px;transition:width .6s}
+  #hb_sed{background:#7cc4ff}#hb_hambre{background:#f2b84b}#hb_energia{background:var(--rose)}
+  #btnCall{background:var(--rose);color:var(--plum);font-family:var(--display);font-weight:600;border-radius:16px;height:48px}
+  #fps{display:none}
+  #panel{background:var(--glass);border-color:var(--line);top:calc(84px + var(--sat));padding:12px 14px 16px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--plum2);border-radius:12px;padding:4px;margin-bottom:12px}
+  .tab{border:none;background:transparent;color:#fff;opacity:.6;padding:9px 4px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer}
+  .tab.on{background:var(--rose);color:var(--plum);opacity:1;font-weight:600}
+  #panel .tip{opacity:.55;font-size:12.5px;margin:10px 0 0}
+  #panel button.wide{width:100%;padding:11px;border:none;border-radius:12px;background:var(--rose);color:var(--plum);font-size:15px;font-weight:600;cursor:pointer;margin-bottom:8px}
+  #actions h4{font-family:var(--display);font-size:13px;letter-spacing:0;text-transform:none;opacity:.6;font-weight:500}
+  #actions button{font-family:var(--text);background:rgba(255,255,255,0.06);border:1px solid transparent}
+  #actions button:hover{border-color:var(--line)}
+  #actions button.on{background:var(--rose);color:var(--plum)}
+  #mind{background:var(--plum2)}
+  #dock,#chatForm,#reactions{background:var(--glass);border-color:var(--line)}
+  #chatForm #btnSend{background:var(--rose);color:var(--plum)}
+  #dock button.on,#reactions button.on{background:var(--rose)}
+  #chatLog .tu{background:var(--rose);color:var(--plum)}
+  #chatLog .aiko{background:var(--glass);border:1px solid var(--line)}
+  #subs{background:var(--glass);border:1px solid var(--line);font-family:var(--display);font-weight:500}
+  #loading{background:var(--plum)}
+  #loading .ring{border-top-color:var(--rose)}
+  /* ---------- creador ---------- */
+  #creator{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:flex-end;padding:24px max(4vw,16px);pointer-events:none}
+  #creator[hidden]{display:none}
+  .crCard{pointer-events:auto;width:min(420px,100%);background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:22px 22px 18px;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .crTop{display:flex;align-items:center;gap:12px;font-size:13px;opacity:.75}
+  .crTrack{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,0.1);overflow:hidden}
+  .crTrack i{display:block;height:100%;width:0;background:var(--rose);border-radius:3px;transition:width .4s}
+  .crCard h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:14px 0 4px}
+  #crSub{margin:0 0 16px;opacity:.7;font-size:15px}
+  #crOps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .crOp{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--plum2);color:#fff;cursor:pointer;text-align:left;min-height:118px}
+  .crOp:hover{border-color:rgba(255,143,163,0.5)}
+  .crOp.on{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 16%,var(--plum2))}
+  .crOp .sw{width:100%;height:42px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.15)}
+  .crOp b{font-size:15px;font-weight:600}
+  .crOp small{font-family:var(--text);font-size:12.5px;opacity:.7;line-height:1.3}
+  #crNameBox input{width:100%;font-size:20px;font-family:var(--display);padding:14px 16px;border-radius:14px;border:2px solid var(--rose);background:var(--plum2);color:#fff;outline:none}
+  .crNav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+  .crNav button{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:transparent;color:#fff;font-size:16px;font-weight:500;cursor:pointer}
+  .crNav button.primary{background:var(--rose);color:var(--plum);border:none;font-weight:600}
+  .crNav button:disabled{opacity:.35;cursor:default}
+  body.creando #hud,body.creando #btnCall,body.creando #dock,body.creando #chatForm,body.creando #chatLog,body.creando #toast{display:none!important}
+  @media (max-width:720px){
+    #creator{align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--sab))}
+    .crCard{padding:16px 16px 14px;border-radius:22px}
+    .crCard h1{font-size:28px;margin-top:10px}
+    #crSub{font-size:14px;margin-bottom:12px}
+    .crOp{min-height:96px;padding:10px}
+    .crOp .sw{height:30px}
+    #panel{top:auto}
+    .hudInfo{min-width:112px}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -169,27 +251,53 @@
   <div id="loadPct">0%</div>
 </div>
 
-<button id="btnMenu" class="fab" title="Menú" style="display:none">☰</button>
+<div id="hud" style="display:none">
+  <button id="btnMenu" class="hudIcon" title="Menú" aria-label="Menú">☰</button>
+  <div class="hudInfo">
+    <div class="hudName"><span class="ava" id="hudAva">A</span><b data-nombre>Aiko</b></div>
+    <div class="hudMood" id="hudMood">🙂 Tranquila</div>
+    <div class="hudBars"><i title="Sed"><b id="hb_sed"></b></i><i title="Hambre"><b id="hb_hambre"></b></i><i title="Energía"><b id="hb_energia"></b></i></div>
+  </div>
+</div>
 <button id="btnCall" class="fab" title="Videollamada" style="display:none">📹 <span>Videollamada</span></button>
 <div id="fps"></div>
 
 <div id="panel" class="closed">
   <div class="grab"></div>
-  <h3>Animaciones (<span id="animCount"></span>)</h3>
-  <input id="animSearch" type="search" placeholder="🔍 Buscar animación…" autocomplete="off">
-  <label><span>Vida propia (hace cosas sola)</span><input id="togAuto" type="checkbox" checked></label>
-  <div id="mind"><div id="mindMood"></div><div id="mindDoing"></div><div id="mindBars"></div></div>
-  <div id="actions"></div>
-  <div class="tip">Toca el suelo para que camine (o WASD / flechas). Si está lejos, corre.</div>
-  <hr>
-  <h3>Personalización</h3>
-  <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
-  <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
-  <label>Cadera <input id="sHip" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
-  <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
-  <label><span>Ropa</span><input id="togClothes" type="checkbox" checked></label>
-  <label><span>Partículas</span><input id="togFx" type="checkbox" checked></label>
-  <label><span>Calidad gráfica</span><select id="selCalidad"><option value="baja">Baja (rápida)</option><option value="media">Media</option><option value="alta">Alta (realista)</option></select></label>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="tAcc">Acciones</button><button class="tab" data-tab="tMente">Mente</button><button class="tab" data-tab="tAjustes">Ajustes</button>
+  </div>
+  <section id="tAcc" class="tabBody">
+    <input id="animSearch" type="search" placeholder="Buscar entre las animaciones…" autocomplete="off">
+    <div id="actions"></div>
+    <p class="tip">Toca el suelo para que camine. Si está lejos, corre.</p>
+  </section>
+  <section id="tMente" class="tabBody" hidden>
+    <label><span>Vida propia</span><input id="togAuto" type="checkbox" checked></label>
+    <div id="mind"><div id="mindMood"></div><div id="mindDoing"></div><div id="mindBars"></div></div>
+    <p class="tip">Cuando la dejas sola decide qué hacer según cómo se siente.</p>
+  </section>
+  <section id="tAjustes" class="tabBody" hidden>
+    <button id="btnEditar" class="wide">Editar personaje</button>
+    <label>Pechos <input id="sBust" type="range" min="0.7" max="1.8" step="0.01" value="1.0"></label>
+    <label>Peso corporal <input id="sWeight" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
+    <label>Cadera <input id="sHip" type="range" min="0.9" max="1.15" step="0.01" value="1.0"></label>
+    <label>Rebote <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+    <label><span>Ropa</span><input id="togClothes" type="checkbox" checked></label>
+    <label><span>Partículas</span><input id="togFx" type="checkbox" checked></label>
+    <label><span>Calidad gráfica</span><select id="selCalidad"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+  </section>
+</div>
+
+<div id="creator" hidden>
+  <div class="crCard">
+    <div class="crTop"><span id="crStep">Paso 1</span><span class="crTrack"><i id="crBar"></i></span></div>
+    <h1 id="crTitle">Personalidad</h1>
+    <p id="crSub"></p>
+    <div id="crOps"></div>
+    <div id="crNameBox" hidden><input id="crNombre" maxlength="16" autocomplete="off" placeholder="Aiko"></div>
+    <div class="crNav"><button id="crBack" type="button">Atrás</button><button id="crNext" type="button" class="primary">Siguiente</button></div>
+  </div>
 </div>
 
 <div id="chatLog"></div>
@@ -206,7 +314,7 @@
 <div id="callUI">
   <div class="vignette"></div>
   <div id="speaking"></div>
-  <div id="callTop"><span class="dot"></span><b>Aiko</b><span id="callTimer">00:00</span>
+  <div id="callTop"><span class="dot"></span><b data-nombre>Aiko</b><span id="callTimer">00:00</span>
     <span class="q"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:12px"></i></span></div>
   <div id="selfView"><video id="selfVideo" autoplay playsinline muted></video><span>Tu cámara está apagada</span></div>
   <div id="callBar">
@@ -249,7 +357,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, IS_MOBILE ? 1.6 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -359,9 +467,9 @@ let enMano = null, propAuto = null;
 
 /* ==================== ESTADO ==================== */
 const params = { bust: 1.0, weight: 1.0, hip: 1.0, bounce: 0.65 };
-let model = null;
+let model = null, baseScale = 1;
 let leftBreastBone = null, rightBreastBone = null;
-const clothesMeshes = [];
+const clothesMeshes = [], bunMeshes = [];
 const breastPhysics = {
   L: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null },
   R: { vel: new THREE.Vector3(), off: new THREE.Vector3(), baseRot: null, basePos: null }
@@ -471,6 +579,7 @@ loader.load('./model.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(model);
   model.scale.setScalar(1.68 / box.getSize(new THREE.Vector3()).y); // ~1.68 m
+  baseScale = model.scale.x;
   model.updateMatrixWorld(true);
   model.position.y = -new THREE.Box3().setFromObject(model).min.y;
 
@@ -480,6 +589,7 @@ loader.load('./model.glb', (gltf) => {
       obj.receiveShadow = true;
       applyMaterial(obj);
       if (obj.name === 'Bra' || obj.name.startsWith('Underwear')) clothesMeshes.push(obj);
+      if (/Space_bun/.test(obj.name)) bunMeshes.push(obj);
     }
     if (obj.isBone) {
       if (obj.name.endsWith('L_Breast')) leftBreastBone = obj;
@@ -503,12 +613,12 @@ loader.load('./model.glb', (gltf) => {
   resetSceneCamera();
 
   $('loading').classList.add('hide');
-  for (const id of ['btnMenu', 'btnCall']) $(id).style.display = 'flex';
+  $('hud').style.display = 'flex'; $('btnCall').style.display = 'flex';
   $('dock').style.display = 'flex';
   $('chatForm').style.display = 'flex';
-  if (!IS_MOBILE) $('panel').classList.remove('closed');
   toast('Escríbele o háblale: «agáchate de espaldas», «salta 3 veces y saluda»…', 6000);
-  setTimeout(() => { play('saludar'); say(mente.saludoInicial()); }, 700);
+  if (!localStorage.getItem('aikoAspecto')) setTimeout(abrirCreador, 300);
+  else setTimeout(() => { play('saludar'); say(mente.saludoInicial()); }, 700);
   console.log('Modelo cargado');
 }, (progress) => {
   const pct = Math.min(100, Math.round(progress.loaded / (progress.total || GLB_SIZE) * 100));
@@ -529,6 +639,10 @@ $('togFx').onchange = e => { fx.visible = e.target.checked; };
 $('selCalidad').value = R.calidad;
 $('selCalidad').onchange = e => R.setCalidad(e.target.value);
 $('btnMenu').onclick = () => $('panel').classList.toggle('closed');
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.tabBody').forEach(b => { b.hidden = b.id !== t.dataset.tab; });
+});
 
 let toastT = 0;
 function toast(msg, ms = 2500) {
@@ -683,6 +797,8 @@ function setupRig() {
   for (const s of ['L', 'R']) { ORDER[s + '_Upperarm'] = 'XYZ'; ORDER[s + '_Clavicle'] = 'XYZ'; }
   root.pos.set(model.position.x, 0, model.position.z);
   root.y = model.position.y;
+  root.y0 = root.y;
+  aplicarAspecto();
 }
 
 const SIDE = s => (s === 'L' ? rig.sL : -rig.sL);
@@ -1131,7 +1247,7 @@ function say(text) {
 function setCall(on) {
   call.on = on;
   $('callUI').style.display = on ? 'block' : 'none';
-  for (const id of ['btnMenu', 'btnCall']) $(id).style.display = on ? 'none' : 'flex';
+  $('hud').style.display = on ? 'none' : 'flex'; $('btnCall').style.display = on ? 'none' : 'flex';
   $('dock').style.display = on ? 'none' : 'flex';
   document.body.classList.toggle('incall', on);
   if (on) $('panel').classList.add('closed');
@@ -1209,6 +1325,102 @@ function resetSceneCamera() {
   const portrait = camera.aspect < 0.8;
   camera.position.copy(t).add(new THREE.Vector3(0, 0.9, portrait ? 6.2 : 4.4));
   controls.update();
+}
+
+/* ==================== ASPECTO (creador de personaje) ==================== */
+const OPCIONES = [
+  { id: 'personalidad', titulo: 'Personalidad', sub: 'Cambia cómo se comporta cuando la dejas a su aire', ops: [
+    { v: 'alegre', n: 'Alegre', d: 'Baila, ríe y busca compañía', c: '#ff8fa3' },
+    { v: 'tranquila', n: 'Tranquila', d: 'Lee, descansa y se toma su tiempo', c: '#8fb5a8' },
+    { v: 'traviesa', n: 'Traviesa', d: 'Curiosa, inquieta y bromista', c: '#f2b84b' }] },
+  { id: 'pelo', titulo: 'Color de pelo', sub: 'Se aplica al momento', ops: [
+    { v: '#3b2219', n: 'Castaño', c: '#5a3626' }, { v: '#c9925a', n: 'Rubio miel', c: '#d6a46a' }, { v: '#141217', n: 'Negro', c: '#26222b' }] },
+  { id: 'peinado', titulo: 'Peinado', sub: 'Moños, uno solo o pelo suelto', ops: [
+    { v: 'monos', n: 'Dos moños', c: '#8f7aa8' }, { v: 'uno', n: 'Un moño', c: '#8f7aa8' }, { v: 'suelto', n: 'Suelto', c: '#8f7aa8' }] },
+  { id: 'piel', titulo: 'Tono de piel', sub: 'Elige el que prefieras', ops: [
+    { v: '#f2c7ae', n: 'Clara', c: '#f2c7ae' }, { v: '#d9a07c', n: 'Media', c: '#d9a07c' }, { v: '#9c6644', n: 'Morena', c: '#9c6644' }] },
+  { id: 'ropa', titulo: 'Color de la ropa', sub: 'Conjunto de dos piezas', ops: [
+    { v: '#ff7a9a', n: 'Rosa', c: '#ff7a9a' }, { v: '#f4f1ec', n: 'Blanco', c: '#f4f1ec' }, { v: '#5b7ea3', n: 'Azul', c: '#5b7ea3' }] },
+  { id: 'altura', titulo: 'Altura', sub: 'Más bajita o más alta', ops: [
+    { v: 0.94, n: 'Bajita', d: '1,58 m' }, { v: 1, n: 'Media', d: '1,68 m' }, { v: 1.05, n: 'Alta', d: '1,76 m' }] }
+];
+const ASPECTO_DEF = { nombre: 'Aiko', personalidad: 'alegre', pelo: '#3b2219', peinado: 'monos', piel: '#f2c7ae', ropa: '#ff7a9a', altura: 1 };
+let aspecto = (() => { try { return { ...ASPECTO_DEF, ...JSON.parse(localStorage.getItem('aikoAspecto')) }; } catch (e) { return { ...ASPECTO_DEF }; } })();
+const nombreChica = () => aspecto.nombre || 'Aiko';
+function aplicarAspecto() {
+  MATS.hair.color.set(aspecto.pelo);
+  MATS.hair.sheenColor.set(aspecto.pelo).offsetHSL(0, 0, 0.25);
+  MATS.brows.color.set(aspecto.pelo).offsetHSL(0, 0, -0.06);
+  MATS.skin.color.set(aspecto.piel);
+  MATS.clothes.color.set(aspecto.ropa);
+  MATS.clothes.sheenColor.set(aspecto.ropa).offsetHSL(0, 0, 0.15);
+  bunMeshes.forEach(m => { m.visible = aspecto.peinado === 'monos' || (aspecto.peinado === 'uno' && /_R$/.test(m.name)); });
+  if (typeof mente !== 'undefined') mente.personalidad = aspecto.personalidad;
+  document.querySelectorAll('[data-nombre]').forEach(el => { el.textContent = nombreChica(); });
+}
+function guardarAspecto() { localStorage.setItem('aikoAspecto', JSON.stringify(aspecto)); }
+
+const creador = { paso: 0, activo: false };
+function abrirCreador() {
+  creador.activo = true; creador.paso = 0; autoMode = false;
+  cola.length = 0; pasoActual = null; setPose(null); walk.target = null;
+  document.body.classList.add('creando');
+  $('creator').hidden = false;
+  pintarPaso();
+}
+function cerrarCreador() {
+  creador.activo = false; autoMode = $('togAuto').checked;
+  aspecto.nombre = ($('crNombre').value || 'Aiko').trim().slice(0, 16) || 'Aiko';
+  guardarAspecto(); aplicarAspecto();
+  document.body.classList.remove('creando');
+  $('creator').hidden = true;
+  resetSceneCamera();
+  play('saludar');
+  say(`¡Hola! Soy ${nombreChica()} 😊`);
+}
+function pintarPaso() {
+  const total = OPCIONES.length + 1;
+  const i = creador.paso;
+  $('crBar').style.width = Math.round((i + 1) / total * 100) + '%';
+  $('crStep').textContent = `Paso ${i + 1} de ${total}`;
+  $('crBack').disabled = i === 0;
+  const last = i === OPCIONES.length;
+  $('crNext').textContent = last ? 'Empezar' : 'Siguiente';
+  $('crNameBox').hidden = !last;
+  const box = $('crOps'); box.innerHTML = '';
+  if (last) { $('crTitle').textContent = '¿Cómo se llama?'; $('crSub').textContent = 'Puedes cambiarlo cuando quieras desde el menú'; return; }
+  const o = OPCIONES[i];
+  $('crTitle').textContent = o.titulo; $('crSub').textContent = o.sub;
+  for (const op of o.ops) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'crOp' + (String(aspecto[o.id]) === String(op.v) ? ' on' : '');
+    b.innerHTML = `<span class="sw"></span><b></b><small></small>`;
+    b.querySelector('.sw').style.background = op.c || 'var(--plum2)';
+    b.querySelector('b').textContent = op.n;
+    b.querySelector('small').textContent = op.d || '';
+    b.onclick = () => {
+      aspecto[o.id] = op.v; aplicarAspecto(); pintarPaso();
+      play(['sonreir', 'guino', 'paz', 'timida'][(Math.random() * 4) | 0]);
+    };
+    box.appendChild(b);
+  }
+}
+$('crBack').onclick = () => { if (creador.paso > 0) { creador.paso--; pintarPaso(); } };
+$('crNext').onclick = () => { if (creador.paso < OPCIONES.length) { creador.paso++; pintarPaso(); } else cerrarCreador(); };
+$('crNombre').value = aspecto.nombre;
+$('btnEditar').onclick = () => { $('panel').classList.add('closed'); abrirCreador(); };
+// cámara del creador: cuerpo entero, ella a un lado de la tarjeta
+function camaraCreador(dt) {
+  const portrait = camera.aspect < 0.8;
+  const c = root.pos.clone();
+  const side = portrait ? 0 : 0.55;
+  const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
+  const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+  const look = c.clone().add(new THREE.Vector3(0, portrait ? 0.62 : 0.9, 0)).addScaledVector(right, -side);
+  const pos = c.clone().addScaledVector(fwd, portrait ? 3.3 : 2.9).add(new THREE.Vector3(0, portrait ? 1.0 : 1.15, 0)).addScaledVector(right, -side);
+  camera.position.lerp(pos, 1 - Math.exp(-dt * 4));
+  controls.target.lerp(look, 1 - Math.exp(-dt * 4));
+  camera.lookAt(controls.target);
 }
 
 /* ==================== OBJETOS EN LA MANO ==================== */
@@ -1337,6 +1549,9 @@ const ACT_TXT = { quieta: 'Está tranquila', gesto: 'Haciendo un gesto', caminar
 setInterval(() => {
   for (const k in NOMBRES_NEC) $('nb_' + k).style.width = Math.round(mente.n[k] * 100) + '%';
   $('mindMood').textContent = mente.animo();
+  $('hudMood').textContent = mente.animo();
+  for (const k of ['sed', 'hambre', 'energia']) $('hb_' + k).style.width = Math.round(mente.n[k] * 100) + '%';
+  $('hudAva').textContent = nombreChica().charAt(0).toUpperCase(); mente.nombrePropio = nombreChica();
   $('mindDoing').textContent = (pasoActual && pasoActual.origen !== 'mente' && cola.length + 1 ? 'Haciendo lo que le pediste' : ACT_TXT[mente.actividad] || '') + (mente.nombre ? ' · Te conoce: ' + mente.nombre : '');
 }, 500);
 
@@ -1359,7 +1574,6 @@ function buildMenu() {
     }
     box.appendChild(grid);
   }
-  $('animCount').textContent = ANIMACIONES.length;
 }
 const normalizarBusqueda = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function lanzar(id) {
@@ -1515,7 +1729,7 @@ function ordenar(texto) {
   if (pasos.some(p => p.t === 'parar')) { cola.length = 0; pasoActual = null; }
   else if (pasos.length) { soltar(); casa.nevera(false); cola.length = 0; if (pasoActual && pasoActual.t === 'orientar') walk.face = null; pasoActual = null; walk.target = null; marker.visible = false; }
   cola.push(...pasos);
-  if (respuesta) { say(respuesta); addChat('aiko', respuesta); }
+  if (respuesta) { respuesta = respuesta.replace(/Aiko/g, nombreChica()); say(respuesta); addChat('aiko', respuesta); }
   if (!pasos.length && !respuesta) play('encoger');
 }
 window.ordenar = ordenar;
@@ -1687,7 +1901,9 @@ function animate() {
     updateBreastPhysics(dt);
 
     // pies en el suelo: baja la raíz lo que se acorta la pierna más estirada
-    const drop = (THIGH + CALF) - Math.max(legHeight('L'), legHeight('R'));
+    const hs = aspecto.altura || 1;
+    model.scale.setScalar(baseScale * hs); root.y = root.y0 * hs;
+    const drop = ((THIGH + CALF) - Math.max(legHeight('L'), legHeight('R'))) * hs;
     const h = root.heading + root.spin;
     const lie = POSES.tumbada ? sm(poseSt.w.tumbada || 0) : 0;
     model.position.set(
@@ -1706,7 +1922,8 @@ function animate() {
     key.position.set(root.pos.x + 2.8, 5.5, root.pos.z + 3.8);
     key.target.position.set(root.pos.x, 0.8, root.pos.z);
 
-    if (call.on) callCamera(dt, time);
+    if (creador.activo) camaraCreador(dt);
+    else if (call.on) callCamera(dt, time);
     else {
       const delta = root.pos.clone().sub(_prevRoot);
       controls.target.add(delta);

@@ -43,7 +43,7 @@ export function pielRealista(mat) {
 
 // ---------- pase final de color ----------
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVignette: { value: 0.32 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.012 }, uVignette: { value: 0.18 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime, uGrain, uVignette; varying vec2 vUv;
@@ -52,10 +52,10 @@ const GradeShader = {
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb;
       // contraste suave en curva S y un toque cálido en medios tonos
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.08);
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      col += vec3(0.018, 0.006, -0.012) * (1.0 - abs(l - 0.5) * 2.0);
-      col = mix(vec3(l), col, 1.06);                         // saturación ligera
+      col += vec3(0.008, 0.003, -0.005) * (1.0 - abs(l - 0.5) * 2.0);
+      col = mix(vec3(l), col, 1.03);                         // saturación ligera
       float d = distance(vUv, vec2(0.5));
       col *= 1.0 - uVignette * smoothstep(0.35, 0.85, d);     // viñeta
       col += (hash(vUv * 1000.0) - 0.5) * uGrain;            // grano de película
@@ -95,12 +95,12 @@ export function crearRender(renderer, scene, camera, { movil = false } = {}) {
     if (calidad === 'alta') {
       gtao = new GTAOPass(scene, camera, w, h);
       gtao.output = GTAOPass.OUTPUT.Default;
-      gtao.blendIntensity = 0.85;
+      gtao.blendIntensity = 0.55;
       gtao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 12 });
       gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
       composer.addPass(gtao);
     }
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.22, 0.5, 0.88));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.1, 0.4, 0.92));
     composer.addPass(new OutputPass());
     grade = new ShaderPass(GradeShader);
     composer.addPass(grade);

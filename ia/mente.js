@@ -35,7 +35,7 @@ export class Mente {
   // saludo al abrir la página, según lo que recuerda
   saludoInicial() {
     const n = this.nombre ? ', ' + this.nombre : '';
-    if (this.mem.visitas <= 1) return '¡Hola! Soy Aiko. Puedes hablarme o dejarme a mi aire 😊';
+    if (this.mem.visitas <= 1) return `¡Hola! Soy ${this.nombrePropio || 'Aiko'}. Puedes hablarme o dejarme a mi aire 😊`;
     const horas = this.anteriorVisita ? (Date.now() - this.anteriorVisita) / 3.6e6 : 0;
     if (horas > 24) return `¡Has vuelto${n}! Te echaba de menos 💕`;
     return elegir([`¡Otra vez por aquí${n}! 😄`, `¡Hola de nuevo${n}!`, `¡Bienvenido otra vez${n}! 👋`]);
@@ -93,9 +93,14 @@ export class Mente {
   decidir(ctx) {
     const n = this.n, nom = this.nombre;
     const C = [];
+    const GUSTOS = {
+      alegre:    { bailar: 0.3, buscarte: 0.25, posar: 0.25, gestito: 0.2, selfie: 0.15, correr: 0.1 },
+      tranquila: { leer: 0.3, sofa: 0.25, tele: 0.15, cafe: 0.2, regar: 0.2, bailar: -0.25, correr: -0.3, ejercicio: -0.2 },
+      traviesa:  { explorar: 0.3, correr: 0.2, gestito: 0.3, consola: 0.25, selfie: 0.2, hablarSola: 0.15, sofa: -0.15 }
+    }[this.personalidad || 'alegre'] || {};
     const add = (id, score, plan) => {
       const rep = this.recientes.filter(r => r === id).length;
-      C.push({ id, score: score - rep * 0.25 + Math.random() * 0.25, plan });
+      C.push({ id, score: score + (GUSTOS[id] || 0) - rep * 0.25 + Math.random() * 0.25, plan });
     };
     const ir = (correr = false) => { const p = ctx.puntoAleatorio(); return { t: 'irA', x: p.x, z: p.z, correr }; };
 
