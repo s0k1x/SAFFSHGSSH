@@ -52,11 +52,16 @@ import barrer from './barrer.js';
 import peinarse from './peinarse.js';
 import jugarConsola from './jugarConsola.js';
 import acariciar from './acariciar.js';
+import masaje from './masaje.js';
+import flexibilidad from './flexibilidad.js';
+import relajacion from './relajacion.js';
+import estiramiento from './estiramiento.js';
 
 export const ANIMACIONES = [
   saludar, asentir, negar, reir, pensar, encoger, estirar, guino, sorpresa, hablar, bailar, mirar, aplaudir, corazon, paz, saltar, girar, bostezar, timida, enfadada, triste, sonreir, senalar, agachada, sentada,
   alcanzar, beber, comer, regar, sentadaSilla, tumbada,
-  pulgar, ok, cruzarBrazos, senalarArriba, saludoDoble, taparOjos, chocar, risaTapada, confusa, puchero, sacudirManos, movil, escribir, selfie, leer, cocinar, fregar, barrer, peinarse, jugarConsola, acariciar
+  pulgar, ok, cruzarBrazos, senalarArriba, saludoDoble, taparOjos, chocar, risaTapada, confusa, puchero, sacudirManos, movil, escribir, selfie, leer, cocinar, fregar, barrer, peinarse, jugarConsola, acariciar,
+  masaje, flexibilidad, relajacion, estiramiento
 ];
 
 export const CATEGORIAS = ['Gestos', 'Emociones', 'Baile', 'Movimiento', 'Casa', 'Poses'];
