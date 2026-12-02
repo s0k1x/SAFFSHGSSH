@@ -843,10 +843,10 @@ function callCamera(dt, time) {
     Math.sin(time * 0.9 + 1) * 0.01 + Math.sin(time * 2.3) * 0.003,
     Math.sin(time * 0.5 + 2) * 0.015
   );
-  const desired = head.clone().addScaledVector(fwd, 0.95).add(new THREE.Vector3(0, -0.02, 0)).add(n);
+  const desired = head.clone().addScaledVector(fwd, 1.35).add(new THREE.Vector3(0, 0.04, 0)).add(n);
   const f = 1 - Math.exp(-dt * 4);
   camera.position.lerp(desired, f);
-  const look = head.clone().add(new THREE.Vector3(0, -0.1, 0));
+  const look = head.clone().add(new THREE.Vector3(0, -0.04, 0));
   call.look = call.look ? call.look.lerp(look, f) : look;
   camera.lookAt(call.look);
   if (camera.fov !== 34) { camera.fov = 34; camera.updateProjectionMatrix(); }
