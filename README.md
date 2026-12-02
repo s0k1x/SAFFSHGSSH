@@ -16,6 +16,7 @@ animaciones/          Una animación por archivo
 ia/
   red.js              Red neuronal (perceptrón multicapa) hecha desde cero
   cerebro.js          Entiende órdenes en español y las convierte en pasos
+  mente.js            Vida propia: necesidades, decide qué hacer sola, memoria
 ```
 
 ## Hablar con Aiko
@@ -36,6 +37,24 @@ La red neuronal se entrena en tu navegador al cargar la página (menos de dos
 segundos) con los ejemplos de `ia/cerebro.js`. No envía nada a internet.
 Solo sabe hacer las acciones que existen en `animaciones/`. Si le pides otra
 cosa, te dirá que todavía no sabe.
+
+## Vida propia
+
+Aiko no espera a que le digas nada. Tiene necesidades que cambian con el
+tiempo y con lo que hace (energía, aburrimiento, ganas de hablar, felicidad y
+curiosidad) y, cuando está libre, elige lo que más le apetece:
+
+- pasear, explorar algo del suelo, correr o hacer ejercicio
+- sentarse a descansar o echarse una siesta si está cansada
+- bailar cuando está contenta, posar, hablar sola, pensar en voz alta (💭)
+- venir a buscarte si la ignoras («¿Sigues ahí? 👀»)
+
+Tus órdenes siempre tienen prioridad; al terminar, vuelve a lo suyo. En el
+menú ☰ puedes ver su estado de ánimo y sus necesidades en tiempo real, y
+desactivar la vida propia.
+
+Recuerda tu nombre («me llamo …») y tus visitas entre sesiones (se guarda solo
+en tu navegador).
 
 ## Añadir una animación
 

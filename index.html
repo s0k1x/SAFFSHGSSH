@@ -128,6 +128,14 @@
   body.incall #chatForm{z-index:22;bottom:calc(150px + var(--sab))}
   body.incall #chatLog{z-index:22;bottom:calc(206px + var(--sab))}
   body.incall #subs{top:auto;bottom:calc(262px + var(--sab))}
+  #mind{background:rgba(255,255,255,0.05);border-radius:12px;padding:8px 10px;margin:4px 0 8px;font-size:12px}
+  #mindMood{font-weight:600;font-size:13px}
+  #mindDoing{opacity:.6;margin-bottom:4px}
+  #mindBars .b{display:flex;align-items:center;gap:8px;margin:2px 0}
+  #mindBars .b span{width:96px;opacity:.7}
+  #mindBars .b i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,0.1);overflow:hidden;position:relative}
+  #mindBars .b i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+  #subs.thought{font-style:italic;background:rgba(255,255,255,0.14);color:#fff}
   #animSearch{width:100%;margin:2px 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,0.06);color:#fff;font-size:14px;outline:none}
   #actions h4{margin:12px 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.45;font-weight:600}
   #actions .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -167,7 +175,8 @@
   <div class="grab"></div>
   <h3>Animaciones (<span id="animCount"></span>)</h3>
   <input id="animSearch" type="search" placeholder="🔍 Buscar animación…" autocomplete="off">
-  <label><span>Gestos automáticos</span><input id="togAuto" type="checkbox" checked></label>
+  <label><span>Vida propia (hace cosas sola)</span><input id="togAuto" type="checkbox" checked></label>
+  <div id="mind"><div id="mindMood"></div><div id="mindDoing"></div><div id="mindBars"></div></div>
   <div id="actions"></div>
   <div class="tip">Toca el suelo para que camine (o WASD / flechas). Si está lejos, corre.</div>
   <hr>
@@ -223,6 +232,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { ANIMACIONES, CATEGORIAS } from './animaciones/index.js';
 import { Cerebro } from './ia/cerebro.js';
+import { Mente } from './ia/mente.js';
 
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const $ = id => document.getElementById(id);
@@ -478,7 +488,7 @@ loader.load('./model.glb', (gltf) => {
   $('chatForm').style.display = 'flex';
   if (!IS_MOBILE) $('panel').classList.remove('closed');
   toast('Escríbele o háblale: «agáchate de espaldas», «salta 3 veces y saluda»…', 6000);
-  setTimeout(() => play('saludar'), 600);
+  setTimeout(() => { play('saludar'); say(mente.saludoInicial()); }, 700);
   console.log('Modelo cargado');
 }, (progress) => {
   const pct = Math.min(100, Math.round(progress.loaded / (progress.total || GLB_SIZE) * 100));
@@ -779,7 +789,6 @@ function play(name) {
   for (const p of playing) p.t = Math.max(p.t, ACTIONS[p.name].dur - 0.45);
   playing.push({ name, t: 0 });
   nextAuto = Math.max(nextAuto, a.dur + 2);
-  if (call.on && name === 'hablar') say();
 }
 window.playAction = play;
 
@@ -1049,7 +1058,14 @@ function speak(text) {
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
+function think(text) {
+  const el = $('subs');
+  clearInterval(subsT); clearTimeout(subsT);
+  el.textContent = '💭 ' + text; el.classList.add('show', 'thought');
+  subsT = setTimeout(() => el.classList.remove('show', 'thought'), 2600);
+}
 function say(text) {
+  $('subs').classList.remove('thought');
   const el = $('subs');
   const full = text || PHRASES[(phraseIdx++) % PHRASES.length];
   talkUntil = simTime + Math.min(6, 0.4 + full.length * 0.055);
@@ -1145,6 +1161,43 @@ function resetSceneCamera() {
   controls.update();
 }
 
+/* ==================== MENTE (vida propia) ==================== */
+const mente = new Mente();
+let dormida = false, ultimoUsuario = -10;
+const elegirFrase = a => a[(Math.random() * a.length) | 0];
+function usuario(tipo) { mente.usuarioInteractua(tipo); ultimoUsuario = simTime; }
+function actividadActual() {
+  if (dormida) return 'dormida';
+  if (poseSt.cur === 'sentada') return 'sentada';
+  if (poseSt.cur === 'agachada') return 'agachada';
+  if (walk.w > 0.3) return walk.run > 0.5 ? 'correr' : 'caminar';
+  if (playing.some(p => ['bailar', 'girar', 'saltar'].includes(p.name))) return 'baile';
+  if (playing.length) return 'gesto';
+  return 'quieta';
+}
+function puntoAleatorio() {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 2.6;
+    const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
+    if (p.distanceTo(root.pos) > 1.2) return p;
+  }
+  return new THREE.Vector3(0, 0, 0);
+}
+function pensarSiguiente() {
+  const c = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+  const plan = mente.decidir({ enLlamada: call.on, puntoAleatorio, lejosDeCamara: c.distanceTo(root.pos) > 4.5 });
+  cola.push(...plan.pasos);
+}
+const NOMBRES_NEC = { energia: '⚡ Energía', aburrimiento: '😒 Aburrimiento', social: '💬 Ganas de hablar', felicidad: '😊 Felicidad', curiosidad: '🧐 Curiosidad' };
+$('mindBars').innerHTML = Object.keys(NOMBRES_NEC).map(k => `<div class="b"><span>${NOMBRES_NEC[k]}</span><i><b id="nb_${k}"></b></i></div>`).join('');
+const ACT_TXT = { quieta: 'Está tranquila', gesto: 'Haciendo un gesto', caminar: 'Paseando', correr: 'Corriendo', baile: 'Bailando',
+  sentada: 'Sentada descansando', agachada: 'Agachada mirando algo', dormida: 'Durmiendo 💤' };
+setInterval(() => {
+  for (const k in NOMBRES_NEC) $('nb_' + k).style.width = Math.round(mente.n[k] * 100) + '%';
+  $('mindMood').textContent = mente.animo();
+  $('mindDoing').textContent = (pasoActual && pasoActual.origen !== 'mente' && cola.length + 1 ? 'Haciendo lo que le pediste' : ACT_TXT[mente.actividad] || '') + (mente.nombre ? ' · Te conoce: ' + mente.nombre : '');
+}, 500);
+
 /* ==================== MENÚ DE ANIMACIONES ==================== */
 function buildMenu() {
   const box = $('actions');
@@ -1168,9 +1221,11 @@ function buildMenu() {
 }
 const normalizarBusqueda = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function lanzar(id) {
+  usuario('orden');
   if (id === '__pie') { setPose(null); return; }
   if (POSES[id]) { setPose(poseSt.cur === id ? null : id); return; }
   play(id);
+  if (call.on && id === 'hablar') say();
 }
 $('animSearch').oninput = buildMenu;
 buildMenu();
@@ -1205,6 +1260,16 @@ function empezarPaso(p) {
     case 'anim': p.n = 0; play(p.id); p.fin = ACTIONS[p.id].dur - 0.35; break;
     case 'pose': setPose(p.id); break;
     case 'decir': say(p.texto); play('hablar'); break;
+    case 'pensar': think(p.texto); break;
+    case 'esperar': break;
+    case 'dormir': dormida = true; think('Zzz… 💤'); break;
+    case 'irA': {
+      setPose(null);
+      const target = new THREE.Vector3(p.x, 0, p.z);
+      walk.target = target; walk.forceRun = !!p.correr;
+      if (p.origen !== 'mente') { marker.position.set(target.x, 0.006, target.z); marker.visible = true; }
+      break;
+    }
     case 'parar':
       cola.length = 0; walk.target = null; walk.face = null; marker.visible = false;
       for (const q of playing) q.t = Math.max(q.t, ACTIONS[q.name].dur - 0.4);
@@ -1231,7 +1296,7 @@ function empezarPaso(p) {
       }
       target.x = THREE.MathUtils.clamp(target.x, -8.5, 8.5); target.z = THREE.MathUtils.clamp(target.z, -8.5, 8.5);
       walk.target = target; walk.forceRun = !!p.correr;
-      marker.position.set(target.x, 0.006, target.z); marker.visible = true;
+      if (p.origen !== 'mente') { marker.position.set(target.x, 0.006, target.z); marker.visible = true; }
       break;
     }
   }
@@ -1243,10 +1308,17 @@ function pasoTerminado(p, el) {
       return false;
     case 'pose': return el > 1.0;
     case 'decir': return el > 1.2;
+    case 'pensar': return el > 2.2;
+    case 'esperar': return el > p.s;
+    case 'dormir':
+      if (!dormida) return true;
+      if (el > p.s) { dormida = false; return true; }
+      if (Math.floor(el) % 4 === 0 && Math.floor(el) !== p.zz) { p.zz = Math.floor(el); think('Zzz… 💤'); }
+      return false;
     case 'orientar':
       if (walk.face == null) { if (p.posePrev) setPose(p.posePrev); return true; }
       return el > 4;
-    case 'caminar': case 'venir': case 'alejarse':
+    case 'caminar': case 'venir': case 'alejarse': case 'irA':
       if (!walk.target && walk.speed < 0.15) { walk.forceRun = false; return true; }
       return el > 25;
     default: return true;
@@ -1260,14 +1332,30 @@ function ordenar(texto) {
   texto = texto.trim();
   if (!texto) return;
   addChat('tu', texto);
+  if (dormida) { dormida = false; play('sorpresa'); }
+  const mNom = texto.match(/\b(?:me llamo|mi nombre es)\s+([a-záéíóúñü]+)/i);
+  if (mNom) {
+    mente.recordarNombre(mNom[1]); usuario('charla');
+    cola.length = 0; pasoActual = null;
+    cola.push({ t: 'orientar', modo: 'frente' }, { t: 'anim', id: 'saludar' });
+    const r = `¡Encantada, ${mente.nombre}! Me acordaré de ti 😊`; say(r); addChat('aiko', r); return;
+  }
+  if (/c[oó]mo me llamo|sabes mi nombre|qui[eé]n soy/i.test(texto)) {
+    usuario('charla');
+    const r = mente.nombre ? `¡Eres ${mente.nombre}! ¿Cómo iba a olvidarlo? 😊` : 'Todavía no me has dicho tu nombre… ¿Cómo te llamas?';
+    say(r); addChat('aiko', r); play(mente.nombre ? 'senalar' : 'encoger'); return;
+  }
   if (!cerebro.listo) { say('Dame un segundo, estoy despertando… 😴'); return; }
-  const { pasos, respuesta } = cerebro.entender(texto);
+  const { pasos, respuesta: resp0 } = cerebro.entender(texto);
+  let respuesta = resp0;
+  const charla = pasos.length <= 1 && respuesta && !/^(¡Vale!|¡Claro!|¡Hecho!|¡Allá voy!|Okey|¡Como tú digas!|¡Marchando!)/.test(respuesta);
+  usuario(/guapa|quiero|preciosa|mona|bonita|mejor/.test(normalizarBusqueda(texto)) ? 'piropo' : charla ? 'charla' : 'orden');
+  if (respuesta && mente.nombre && Math.random() < 0.35 && /^¡(Hola|Vale|Claro|Hecho)/.test(respuesta)) respuesta = respuesta.replace(/!/, ', ' + mente.nombre + '!');
   if (pasos.some(p => p.t === 'parar')) { cola.length = 0; pasoActual = null; }
   else if (pasos.length) { cola.length = 0; if (pasoActual && pasoActual.t === 'orientar') walk.face = null; pasoActual = null; walk.target = null; marker.visible = false; }
   cola.push(...pasos);
   if (respuesta) { say(respuesta); addChat('aiko', respuesta); }
   if (!pasos.length && !respuesta) play('encoger');
-  nextAuto = 8;
 }
 window.ordenar = ordenar;
 
@@ -1342,6 +1430,7 @@ renderer.domElement.addEventListener('pointerup', ev => {
   if (call.on) return;
   const fh = raycaster.intersectObject(floor, false);
   if (fh.length) {
+    usuario('orden'); cola.length = 0; pasoActual = null; walk.forceRun = false;
     walk.target = fh[0].point.clone(); walk.target.y = 0;
     marker.position.set(walk.target.x, 0.006, walk.target.z);
     marker.visible = true;
@@ -1355,6 +1444,8 @@ function onModelClick(point) {
   const lx = d.x * c + d.z * s, ly = d.y - (root.lift || 0);
   const now = performance.now();
   const rapid = now - lastTouch < 600; lastTouch = now;
+  usuario('toque');
+  if (dormida) { dormida = false; setPose(null); cola.length = 0; pasoActual = null; play('sorpresa'); say(elegirFrase(['¡Ah! ¡Me has despertado! 😳', '¿Eh? ¿Qué pasa? 😴', '¡Estaba soñando!'])); return; }
   if (ly > 1.1 && ly < 1.38) {
     if (Math.abs(lx) < 0.03) {
       kickBreast('L', new THREE.Vector3(-0.3, 0.5, 0.2));
@@ -1408,15 +1499,11 @@ function animate() {
     runQueue(dt);
     if (time < talkUntil) talkMouth(time, 1);
 
-    if (autoMode && walk.w < 0.1 && !walk.target && !poseSt.cur && !cola.length && walk.face == null) {
+    // vida propia: cuando está libre, decide qué hacer
+    mente.tick(dt, actividadActual());
+    if (autoMode && !cola.length && !pasoActual && !walk.target && walk.face == null && simTime - ultimoUsuario > 4) {
       nextAuto -= dt;
-      if (nextAuto <= 0 && playing.length === 0) {
-        const pool = call.on ? CALL_POOL : AUTO_POOL;
-        let pick; do { pick = pool[(Math.random() * pool.length) | 0]; } while (pick === lastAuto && pool.length > 1);
-        lastAuto = pick;
-        play(pick);
-        nextAuto = (call.on ? 1.5 : 3.5) + Math.random() * 4;
-      }
+      if (nextAuto <= 0 && playing.length === 0) { pensarSiguiente(); nextAuto = 1.2 + Math.random() * 2.5; }
     }
     for (let i = playing.length - 1; i >= 0; i--) {
       const p = playing[i], a = ACTIONS[p.name];
@@ -1426,6 +1513,7 @@ function animate() {
     }
     gazeLayer(dt, time);
     inertiaLayer(dt);
+    if (dormida) { morph('blinkL', 1); morph('blinkR', 1); rot('Head', 0.35, 0, 0.18); rot('NeckTwist01', 0.15, 0, 0); morph('mouthOpen', 0.12); }
     for (const b of document.querySelectorAll('#dock button, #reactions button, #actions button')) b.classList.toggle('on', playing.some(p => p.name === b.dataset.act) || poseSt.cur === b.dataset.act);
 
     applyPose();
