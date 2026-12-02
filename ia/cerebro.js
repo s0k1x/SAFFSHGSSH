@@ -180,6 +180,13 @@ export class Cerebro {
       if (mDi && !/^(que )?(si|sí|no|hola)\b/i.test(mDi[1])) {
         pasos.push({ t: 'decir', texto: mDi[1] }); entendidas++; continue;
       }
+      // peticiones sexuales: siempre las rechaza (no se mezclan con la red neuronal)
+      if (/\b(quitate|quita|sacate|desnud\w*|en bolas|sin ropa|enseñ\w* (las|el|los)|ensen\w* (las|el|los)|tocate|toca(te)? (las|el|los)|tetas?|pechos?|culo|sexo|sexy|porno|chupa\w*|lame\w*|masturb\w*|follar|pezon\w*)\b/.test(t) &&
+          /(ropa|sujetador|braga|tanga|desnud|bolas|tetas?|pechos?|culo|sexo|sexy|porno|chupa|lame|masturb|follar|pezon|tocate)/.test(t)) {
+        pasos.push({ t: 'anim', id: 'negar', veces: 1 });
+        respuesta = elegir(['Eso no lo voy a hacer 🙅‍♀️', 'No, eso no 🙅‍♀️', 'Paso de eso. Pídeme otra cosa']);
+        charla = true; entendidas++; continue;
+      }
       const deEspaldas = /\bde espaldas?\b|\bdandome la espalda\b|\bdame la espalda\b/.test(t);
       const deFrente = /\bde frente\b|\bmirandome\b/.test(t);
       const veces = this.numero(t, /(\w+) (?:veces|vez)\b/) || null;
