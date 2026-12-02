@@ -1186,6 +1186,9 @@ function solveIK() {
       const dW = new THREE.Vector3(r.dedos[0], r.dedos[1], r.dedos[2]).normalize().applyAxisAngle(_v3a.set(0, 1, 0), root.heading);
       const hp = ha.getWorldPosition(new THREE.Vector3());
       girarHueso(ha, mid.getWorldPosition(new THREE.Vector3()), hp.clone().add(dW), r.k);
+      // segunda pasada: vuelve a llevar la palma al objetivo tras girar los dedos
+      const palma = mid.getWorldPosition(new THREE.Vector3()).lerp(ha.getWorldPosition(new THREE.Vector3()), 0.4);
+      girarHueso(fo, palma, T, r.k);
     }
     r.err = mid.getWorldPosition(new THREE.Vector3()).lerp(ha.getWorldPosition(new THREE.Vector3()), 0.4).distanceTo(T);
   }

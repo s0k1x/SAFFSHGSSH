@@ -1,7 +1,7 @@
 // POSE: se queda en cuclillas hasta que le digas que se levante
 export default {
   id: 'agachada', e: '🧎', label: 'Agacharse', cat: 'Poses', pose: true,
-  fn(t, k, A) {
+  fn(k, t, A) {
     const { arm, fingers, leg, rot, ik, SIDE } = A;
     const b = Math.sin(t * 1.5) * 0.02;
     leg('L', 1.25 + b, 2.35 + b * 2, k);

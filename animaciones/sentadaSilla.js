@@ -1,7 +1,7 @@
 // POSE: sentada en una silla o en el sofá (los pies quedan en el suelo)
 export default {
   id: 'sentadaSilla', e: '🛋️', label: 'Sentada (sofá)', cat: 'Poses', pose: true,
-  fn(t, k, A) {
+  fn(k, t, A) {
     const { arm, fingers, leg, rot, ik, SIDE } = A;
     const sw = Math.sin(t * 0.7) * 0.03;
     leg('L', 1.5, 1.45 + sw, k);
