@@ -1357,6 +1357,7 @@ function aplicarAspecto() {
   bunMeshes.forEach(m => { m.visible = aspecto.peinado === 'monos' || (aspecto.peinado === 'uno' && /_R$/.test(m.name)); });
   if (typeof mente !== 'undefined') mente.personalidad = aspecto.personalidad;
   document.querySelectorAll('[data-nombre]').forEach(el => { el.textContent = nombreChica(); });
+  const ci = document.getElementById('chatInput'); if (ci && !/Cargando|Entrenando/.test(ci.placeholder)) ci.placeholder = `Dile algo a ${nombreChica()}… (ej: bebe agua)`;
 }
 function guardarAspecto() { localStorage.setItem('aikoAspecto', JSON.stringify(aspecto)); }
 
@@ -1416,8 +1417,8 @@ function camaraCreador(dt) {
   const side = portrait ? 0 : 0.55;
   const fwd = new THREE.Vector3(Math.sin(root.heading), 0, Math.cos(root.heading));
   const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
-  const look = c.clone().add(new THREE.Vector3(0, portrait ? 0.62 : 0.9, 0)).addScaledVector(right, side);
-  const pos = c.clone().addScaledVector(fwd, portrait ? 3.3 : 2.9).add(new THREE.Vector3(0, portrait ? 1.0 : 1.15, 0)).addScaledVector(right, side);
+  const look = c.clone().add(new THREE.Vector3(0, portrait ? 0.3 : 0.9, 0)).addScaledVector(right, side);
+  const pos = c.clone().addScaledVector(fwd, portrait ? 4.4 : 2.9).add(new THREE.Vector3(0, portrait ? 1.0 : 1.15, 0)).addScaledVector(right, side);
   camera.position.lerp(pos, 1 - Math.exp(-dt * 4));
   controls.target.lerp(look, 1 - Math.exp(-dt * 4));
   camera.lookAt(controls.target);
@@ -1602,7 +1603,7 @@ $('togAuto').onchange = e => { autoMode = e.target.checked; };
 /* ==================== CEREBRO (IA) Y COLA DE ÓRDENES ==================== */
 const cerebro = new Cerebro();
 cerebro.entrenar((e, l) => { $('chatInput').placeholder = `Entrenando su cerebro… ${Math.round(e / 70 * 100)}%`; })
-  .then(() => { $('chatInput').placeholder = 'Dile algo a Aiko… (ej: agáchate de espaldas)'; });
+  .then(() => { $('chatInput').placeholder = `Dile algo a ${nombreChica()}… (ej: bebe agua)`; });
 
 const cola = [];          // pasos pendientes
 let pasoActual = null;
