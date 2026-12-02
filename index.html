@@ -1837,7 +1837,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 $('btnJugar').onclick = () => {
   abrirSheet('Jugar con ' + nombreChica(), `<div class="gameCards">
-    <button data-mini="ppt"><span>✊✋✌️</span><b>Piedra, papel o tijera</b><small>Al mejor de cinco. Hasta 25 ⭐</small></button>
+    <button data-mini="ppt"><span>✌️</span><b>Piedra, papel o tijera</b><small>Al mejor de cinco. Hasta 25 ⭐</small></button>
     <button data-mini="simon"><span>🧠</span><b>Simón dice</b><small>Repite sus gestos. 8 ⭐ por ronda</small></button>
     <button data-mini="ritmo"><span>🎵</span><b>Ritmo</b><small>Flechas al compás mientras baila</small></button></div>`);
   $('sheetBody').querySelectorAll('[data-mini]').forEach(b => b.onclick = () => { $('sheet').hidden = true; minis[b.dataset.mini](); });
