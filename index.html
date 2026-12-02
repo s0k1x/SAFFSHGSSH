@@ -42,7 +42,7 @@
 </head>
 <body>
 <div id="loading">
-  <div pot>Cargando modelo...</div>
+  <div>Cargando modelo...</div>
   <div class="bar"><div class="fill" id="loadFill"></div></div>
   <div id="loadPct" style="font-size:12px;opacity:0.6">0%</div>
 </div>
@@ -175,7 +175,20 @@ loader.load(
   './model.glb',
   (gltf) => {
     model = gltf.scene;
-    
+
+    // El spec glTF dice que el transform del nodo de una malla con skin se ignora,
+    // pero three.js lo aplica: este modelo trae -90° en X en esos nodos y saldría tumbado.
+    model.updateMatrixWorld(true);
+    model.traverse((obj) => {
+      if (obj.isSkinnedMesh) {
+        obj.bind(obj.skeleton, new THREE.Matrix4());
+        obj.boundingBox = null;
+        obj.boundingSphere = null;
+        obj.frustumCulled = false;
+      }
+    });
+    model.updateMatrixWorld(true);
+
     // Escalar y centrar el modelo (originalmente ~167 unidades de alto)
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
@@ -363,7 +376,7 @@ renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
 /* ==================== ANIMACIÓN ==================== */
 let t = 0;
-const clock = new THREE.<|reserved_token_163711|>Clock();
+const clock = new THREE.Clock();
 const fpsEl = document.getElementById('fps');
 let frameCount = 0;
 let lastFps = performance.now();
