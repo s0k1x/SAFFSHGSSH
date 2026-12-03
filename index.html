@@ -983,9 +983,29 @@ function setupRig() {
       else if (o.name.startsWith('Female_Flat')) morphMeshes.brow.push(o);
     }
   });
-  const a = rig.bones.L_Upperarm.getWorldPosition(new THREE.Vector3());
-  const b = rig.bones.L_Hand.getWorldPosition(new THREE.Vector3());
-  rig.sL = Math.sign(b.x - a.x) || 1;
+  // Modelos sin esqueleto (o con otros nombres de huesos): creamos un punto "Head"
+  // a la altura de la cabeza para que la mirada, la cámara y el pelo sigan funcionando.
+  if (!rig.bones.Head) {
+    const box = new THREE.Box3().setFromObject(model);
+    const p = box.getCenter(new THREE.Vector3());
+    p.y = box.max.y - (box.max.y - box.min.y) * 0.07;
+    const head = new THREE.Object3D();
+    head.name = 'HeadFallback';
+    model.add(head);
+    head.position.copy(model.worldToLocal(p));
+    head.updateMatrixWorld(true);
+    rig.bones.Head = head;
+    rig.rest.Head = head.quaternion.clone();
+    rig.restScale.Head = head.scale.clone();
+    rig.w0.Head = new THREE.Quaternion();
+    rig.w0i.Head = new THREE.Quaternion();
+    console.warn('El modelo no tiene esqueleto compatible: se mostrará sin animaciones de huesos.');
+  }
+  if (rig.bones.L_Upperarm && rig.bones.L_Hand) {
+    const a = rig.bones.L_Upperarm.getWorldPosition(new THREE.Vector3());
+    const b = rig.bones.L_Hand.getWorldPosition(new THREE.Vector3());
+    rig.sL = Math.sign(b.x - a.x) || 1;
+  }
   for (const s of ['L', 'R']) { ORDER[s + '_Upperarm'] = 'XYZ'; ORDER[s + '_Clavicle'] = 'XYZ'; }
   root.pos.set(model.position.x, 0, model.position.z);
   root.y = model.position.y;
